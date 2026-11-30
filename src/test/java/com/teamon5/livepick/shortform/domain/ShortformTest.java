@@ -1,0 +1,81 @@
+package com.teamon5.livepick.shortform.domain;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.teamon5.livepick.shortform.domain.exception.IllegalShortformStateException;
+import com.teamon5.livepick.shortform.domain.exception.InvalidShortformException;
+import org.junit.jupiter.api.Test;
+
+class ShortformTest {
+
+  @Test
+  void createStartsAsUploaded() {
+    Shortform shortform = shortform();
+
+    assertNull(shortform.getId());
+    assertNotNull(shortform.getPublicId());
+    assertEquals(1L, shortform.getSellerId());
+    assertEquals("제목", shortform.getTitle());
+    assertEquals(ShortformStatus.UPLOADED, shortform.getStatus());
+    assertNull(shortform.getPublishedAt());
+    assertNull(shortform.getDeletedAt());
+  }
+
+  @Test
+  void trimsTitleAndBlankDescription() {
+    Shortform shortform = Shortform.create(1L, "  제목  ", "   ", 15);
+
+    assertEquals("제목", shortform.getTitle());
+    assertNull(shortform.getDescription());
+  }
+
+  @Test
+  void rejectsNonPositiveDuration() {
+    assertThrows(InvalidShortformException.class, () -> Shortform.create(1L, "제목", null, 0));
+  }
+
+  @Test
+  void publishFromUploadedThenHide() {
+    Shortform shortform = shortform();
+
+    shortform.publish();
+    assertEquals(ShortformStatus.PUBLISHED, shortform.getStatus());
+    assertNotNull(shortform.getPublishedAt());
+
+    shortform.hide();
+    assertEquals(ShortformStatus.HIDDEN, shortform.getStatus());
+  }
+
+  @Test
+  void publishAgainFromPublishedIsRejected() {
+    Shortform shortform = shortform();
+    shortform.publish();
+
+    assertThrows(IllegalShortformStateException.class, shortform::publish);
+  }
+
+  @Test
+  void hideBeforePublishIsRejected() {
+    Shortform shortform = shortform();
+
+    assertThrows(IllegalShortformStateException.class, shortform::hide);
+  }
+
+  @Test
+  void changeInfoUpdatesTitleAndDescription() {
+    Shortform shortform = shortform();
+
+    shortform.changeInfo("새 제목", "설명");
+
+    assertEquals("새 제목", shortform.getTitle());
+    assertEquals("설명", shortform.getDescription());
+    assertEquals(15, shortform.getDurationSeconds());
+  }
+
+  private Shortform shortform() {
+    return Shortform.create(1L, "제목", "설명", 15);
+  }
+}
