@@ -148,6 +148,9 @@ public final class Shortform {
       throw new InvalidShortformException("제목은 필수입니다.");
     }
     String trimmed = title.trim();
+    if (trimmed.isEmpty()) {
+      throw new InvalidShortformException("제목은 필수입니다.");
+    }
     if (trimmed.length() > MAX_TITLE_LENGTH) {
       throw new InvalidShortformException("제목은 " + MAX_TITLE_LENGTH + "자 이하여야 합니다.");
     }

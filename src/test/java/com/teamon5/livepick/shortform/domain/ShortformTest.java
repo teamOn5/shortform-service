@@ -33,6 +33,11 @@ class ShortformTest {
   }
 
   @Test
+  void rejectsTitleThatTrimsToEmpty() {
+    assertThrows(InvalidShortformException.class, () -> Shortform.create(1L, "\0", null, 1));
+  }
+
+  @Test
   void rejectsNonPositiveDuration() {
     assertThrows(InvalidShortformException.class, () -> Shortform.create(1L, "제목", null, 0));
   }
