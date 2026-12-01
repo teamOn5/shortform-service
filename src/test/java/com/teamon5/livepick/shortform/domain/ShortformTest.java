@@ -106,6 +106,31 @@ class ShortformTest {
         () -> restored(1L, ShortformStatus.PUBLISHED, null));
   }
 
+  @Test
+  void restoreRejectsUploadedWithPublishedAt() {
+    assertThrows(
+        IllegalShortformStateException.class,
+        () -> restored(1L, ShortformStatus.UPLOADED, LocalDateTime.of(2026, 1, 2, 0, 0)));
+  }
+
+  @Test
+  void restoreRejectsHiddenWithoutPublishedAt() {
+    assertThrows(
+        IllegalShortformStateException.class,
+        () -> restored(1L, ShortformStatus.HIDDEN, null));
+  }
+
+  @Test
+  void republishKeepsFirstPublishedAt() {
+    LocalDateTime firstPublishedAt = LocalDateTime.of(2026, 1, 2, 3, 4);
+    Shortform shortform = restored(1L, ShortformStatus.HIDDEN, firstPublishedAt);
+
+    shortform.publish();
+
+    assertEquals(firstPublishedAt, shortform.getPublishedAt());
+    assertEquals(ShortformStatus.PUBLISHED, shortform.getStatus());
+  }
+
   private Shortform shortform() {
     return Shortform.create(1L, "제목", "설명", 15);
   }

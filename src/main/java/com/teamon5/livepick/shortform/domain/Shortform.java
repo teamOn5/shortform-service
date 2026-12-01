@@ -84,8 +84,12 @@ public final class Shortform {
     if (status == null) {
       throw new InvalidShortformException("상태는 필수입니다.");
     }
-    if (status == ShortformStatus.PUBLISHED && publishedAt == null) {
-      throw new IllegalShortformStateException("발행된 숏폼에는 공개 시각이 필요합니다.");
+    if (status == ShortformStatus.UPLOADED && publishedAt != null) {
+      throw new IllegalShortformStateException("업로드 상태의 숏폼에는 공개 시각이 없어야 합니다.");
+    }
+    if ((status == ShortformStatus.PUBLISHED || status == ShortformStatus.HIDDEN)
+        && publishedAt == null) {
+      throw new IllegalShortformStateException("발행되었거나 숨긴 숏폼에는 공개 시각이 필요합니다.");
     }
     return new Shortform(
         id,
