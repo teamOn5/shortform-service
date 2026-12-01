@@ -35,7 +35,7 @@ jobs:
 
       - name: 4. 빌드 및 테스트
         env:
-          GITHUB_USERNAME: ${{ choimin1230  }}
+          GITHUB_USERNAME: choimin1230
           GITHUB_TOKEN: ${{ secrets.MINTOKEN }}
         run: |
           chmod +x gradlew
