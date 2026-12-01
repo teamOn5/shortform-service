@@ -97,8 +97,10 @@ public final class Shortform {
 
   public void changeInfo(String title, String description) {
     ensureNotDeleted();
-    this.title = requireTitle(title);
-    this.description = normalizeDescription(description);
+    String changedTitle = requireTitle(title);
+    String changedDescription = normalizeDescription(description);
+    this.title = changedTitle;
+    this.description = changedDescription;
     touch();
   }
 

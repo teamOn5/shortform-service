@@ -75,6 +75,19 @@ class ShortformTest {
     assertEquals(15, shortform.getDurationSeconds());
   }
 
+  @Test
+  void changeInfoKeepsStateWhenDescriptionIsTooLong() {
+    Shortform shortform = shortform();
+    var updatedAt = shortform.getUpdatedAt();
+    String tooLong = "가".repeat(Shortform.MAX_DESCRIPTION_LENGTH + 1);
+
+    assertThrows(InvalidShortformException.class, () -> shortform.changeInfo("새 제목", tooLong));
+
+    assertEquals("제목", shortform.getTitle());
+    assertEquals("설명", shortform.getDescription());
+    assertEquals(updatedAt, shortform.getUpdatedAt());
+  }
+
   private Shortform shortform() {
     return Shortform.create(1L, "제목", "설명", 15);
   }
