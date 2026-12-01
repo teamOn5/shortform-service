@@ -28,6 +28,6 @@ jobs:
 
       - name: Build with Gradle (Skip Tests)
         env:
-          GITHUB_USERNAME: ${{ choimin1230 }}
-          GITHUB_TOKEN: ${{ MINTOKEN }}
+          GITHUB_USERNAME: choimin1230
+          GITHUB_TOKEN: ${{ secrets.MINTOKEN }}
         run: gradlew.bat clean build -x test --no-daemon
