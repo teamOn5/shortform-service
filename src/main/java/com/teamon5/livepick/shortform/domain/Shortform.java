@@ -81,10 +81,16 @@ public final class Shortform {
       LocalDateTime createdAt,
       LocalDateTime updatedAt,
       LocalDateTime deletedAt) {
+    if (status == null) {
+      throw new InvalidShortformException("상태는 필수입니다.");
+    }
+    if (status == ShortformStatus.PUBLISHED && publishedAt == null) {
+      throw new IllegalShortformStateException("발행된 숏폼에는 공개 시각이 필요합니다.");
+    }
     return new Shortform(
         id,
         publicId,
-        sellerId,
+        requireSellerId(sellerId),
         title,
         description,
         durationSeconds,

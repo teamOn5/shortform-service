@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.teamon5.livepick.shortform.domain.exception.IllegalShortformStateException;
 import com.teamon5.livepick.shortform.domain.exception.InvalidShortformException;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 class ShortformTest {
@@ -93,7 +94,34 @@ class ShortformTest {
     assertEquals(updatedAt, shortform.getUpdatedAt());
   }
 
+  @Test
+  void restoreRejectsMissingSeller() {
+    assertThrows(InvalidShortformException.class, () -> restored(null, ShortformStatus.UPLOADED, null));
+  }
+
+  @Test
+  void restoreRejectsPublishedWithoutPublishedAt() {
+    assertThrows(
+        IllegalShortformStateException.class,
+        () -> restored(1L, ShortformStatus.PUBLISHED, null));
+  }
+
   private Shortform shortform() {
     return Shortform.create(1L, "제목", "설명", 15);
+  }
+
+  private Shortform restored(Long sellerId, ShortformStatus status, LocalDateTime publishedAt) {
+    return Shortform.restore(
+        1L,
+        "public-id",
+        sellerId,
+        "제목",
+        "설명",
+        15,
+        status,
+        publishedAt,
+        LocalDateTime.of(2026, 1, 1, 0, 0),
+        LocalDateTime.of(2026, 1, 1, 0, 0),
+        null);
   }
 }
