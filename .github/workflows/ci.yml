@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      GITHUB_USERNAME: ${{ choimin1230 }}
-      GITHUB_TOKEN: ${{ MINTOKEN }}
+      GITHUB_USERNAME: choimin1230
+      GITHUB_TOKEN: ${{ secrets.MINTOKEN }}
 
     steps:
       - name: 1. 코드 체크아웃
