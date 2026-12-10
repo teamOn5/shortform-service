@@ -81,10 +81,20 @@ public final class Shortform {
       LocalDateTime createdAt,
       LocalDateTime updatedAt,
       LocalDateTime deletedAt) {
+    if (status == null) {
+      throw new InvalidShortformException("상태는 필수입니다.");
+    }
+    if (status == ShortformStatus.UPLOADED && publishedAt != null) {
+      throw new IllegalShortformStateException("업로드 상태의 숏폼에는 공개 시각이 없어야 합니다.");
+    }
+    if ((status == ShortformStatus.PUBLISHED || status == ShortformStatus.HIDDEN)
+        && publishedAt == null) {
+      throw new IllegalShortformStateException("발행되었거나 숨긴 숏폼에는 공개 시각이 필요합니다.");
+    }
     return new Shortform(
         id,
         publicId,
-        sellerId,
+        requireSellerId(sellerId),
         title,
         description,
         durationSeconds,
@@ -97,8 +107,10 @@ public final class Shortform {
 
   public void changeInfo(String title, String description) {
     ensureNotDeleted();
-    this.title = requireTitle(title);
-    this.description = normalizeDescription(description);
+    String changedTitle = requireTitle(title);
+    String changedDescription = normalizeDescription(description);
+    this.title = changedTitle;
+    this.description = changedDescription;
     touch();
   }
 
@@ -146,6 +158,9 @@ public final class Shortform {
       throw new InvalidShortformException("제목은 필수입니다.");
     }
     String trimmed = title.trim();
+    if (trimmed.isEmpty()) {
+      throw new InvalidShortformException("제목은 필수입니다.");
+    }
     if (trimmed.length() > MAX_TITLE_LENGTH) {
       throw new InvalidShortformException("제목은 " + MAX_TITLE_LENGTH + "자 이하여야 합니다.");
     }
