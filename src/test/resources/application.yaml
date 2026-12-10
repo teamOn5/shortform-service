@@ -23,6 +23,10 @@ spring:
       - org.springframework.boot.data.mongodb.autoconfigure.DataMongoRepositoriesAutoConfiguration
       - org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration
 
+springdoc:
+  api-docs:
+    path: /api/shortform/v3/api-docs
+
 eureka:
   client:
     enabled: false

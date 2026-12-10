@@ -38,4 +38,16 @@ public class ShortformCommentEntity {
 
   @Column(name = "updated_at", nullable = false, columnDefinition = "datetime(6)")
   private LocalDateTime updatedAt;
+
+  public static ShortformCommentEntity create(Long shortformId, Long userId, String body) {
+    ShortformCommentEntity comment = new ShortformCommentEntity();
+    comment.shortformId = shortformId;
+    comment.userId = userId;
+    comment.body = body;
+    comment.status = ShortformCommentStatus.VISIBLE;
+    LocalDateTime now = LocalDateTime.now();
+    comment.createdAt = now;
+    comment.updatedAt = now;
+    return comment;
+  }
 }
