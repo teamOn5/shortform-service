@@ -28,4 +28,13 @@ interface ShortformStatsJpaRepository extends JpaRepository<ShortformStatsEntity
 
   @Query("select s.likeCount from ShortformStatsEntity s where s.shortformId = :shortformId")
   int findLikeCount(@Param("shortformId") Long shortformId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query("update ShortformStatsEntity s"
+      + " set s.commentCount = s.commentCount + :delta, s.updatedAt = :now"
+      + " where s.shortformId = :shortformId and s.commentCount + :delta >= 0")
+  int addComment(
+      @Param("shortformId") Long shortformId,
+      @Param("delta") int delta,
+      @Param("now") LocalDateTime now);
 }
