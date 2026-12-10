@@ -113,7 +113,8 @@ class ShortformCommentServiceTest {
 
     assertThrows(InvalidShortformException.class, () -> service.write(9L, 3L, ""));
     assertThrows(InvalidShortformException.class, () -> service.write(9L, 3L, "   "));
-    assertThrows(InvalidShortformException.class, () -> service.write(9L, 3L, "가".repeat(1001)));
+    assertThrows(InvalidShortformException.class,
+        () -> service.write(9L, 3L, "가".repeat(ShortformComment.MAX_BODY_LENGTH + 1)));
     verify(commentRepository, never()).save(any(), any(), any());
   }
 

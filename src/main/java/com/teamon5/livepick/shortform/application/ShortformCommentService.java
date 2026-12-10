@@ -24,7 +24,6 @@ public class ShortformCommentService {
   static final int DEFAULT_SIZE = 20;
   static final int MAX_SIZE = 50;
   static final int MAX_PAGE = Integer.MAX_VALUE / MAX_SIZE;
-  static final int MAX_BODY_LENGTH = 1000;
 
   private final ShortformRepository shortformRepository;
   private final ShortformCommentRepository commentRepository;
@@ -44,8 +43,8 @@ public class ShortformCommentService {
     requireUser(userId);
     requirePublished(shortformId);
     String content = body == null ? "" : body.trim();
-    if (content.isEmpty() || content.length() > MAX_BODY_LENGTH) {
-      throw new InvalidShortformException("댓글은 1~1000자입니다.");
+    if (content.isEmpty() || content.length() > ShortformComment.MAX_BODY_LENGTH) {
+      throw new InvalidShortformException(ShortformComment.LENGTH_MESSAGE);
     }
     ShortformComment saved = commentRepository.save(shortformId, userId, content);
     commentRepository.addCommentCount(shortformId, 1);
@@ -74,16 +73,15 @@ public class ShortformCommentService {
     }
   }
 
-  private Shortform requirePublished(Long shortformId) {
+  private void requirePublished(Long shortformId) {
     Shortform shortform = shortformRepository.findById(shortformId)
         .orElseThrow(() -> new ShortformNotFoundException(shortformId));
     if (shortform.getDeletedAt() != null) {
       throw new ShortformNotFoundException(shortformId);
     }
     if (shortform.getStatus() != ShortformStatus.PUBLISHED) {
-      throw new IllegalShortformStateException("공개된 숏폼만 댓글을 볼 수 있습니다.");
+      throw new IllegalShortformStateException("공개된 숏폼만 댓글을 보거나 작성할 수 있습니다.");
     }
-    return shortform;
   }
 
   public record CommentPage(List<ShortformComment> comments, boolean hasNext) {

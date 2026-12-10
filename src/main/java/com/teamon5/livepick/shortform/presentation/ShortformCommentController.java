@@ -1,6 +1,7 @@
 package com.teamon5.livepick.shortform.presentation;
 
 import com.teamon5.livepick.shortform.application.ShortformCommentService;
+import com.teamon5.livepick.shortform.domain.ShortformComment;
 import com.teamon5.livepick.shortform.presentation.dto.CommentPageResponse;
 import com.teamon5.livepick.shortform.presentation.dto.CommentResponse;
 import com.teamon5.livepick.shortform.presentation.dto.CreateCommentRequest;
@@ -47,7 +48,8 @@ public class ShortformCommentController {
   }
 
   @Operation(summary = "댓글 작성", description = "공개된 숏폼만 작성할 수 있다. "
-      + "내용은 공백 제거 후 1~1000자. X-User-Id가 없거나 0 이하면 401. "
+      + "내용은 공백 제거 후 1~" + ShortformComment.MAX_BODY_LENGTH + "자. "
+      + "X-User-Id가 없거나 0 이하면 401. "
       + "작성되면 comment_count를 1 더한다.")
   @PostMapping
   public ResponseEntity<CommentResponse> write(

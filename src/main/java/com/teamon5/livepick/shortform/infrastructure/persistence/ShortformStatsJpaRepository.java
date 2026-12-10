@@ -29,6 +29,8 @@ interface ShortformStatsJpaRepository extends JpaRepository<ShortformStatsEntity
   @Query("select s.likeCount from ShortformStatsEntity s where s.shortformId = :shortformId")
   int findLikeCount(@Param("shortformId") Long shortformId);
 
+  // clearAutomatically는 UPDATE 뒤 영속성 컨텍스트를 비운다.
+  // 같은 트랜잭션에서 엔티티를 읽은 뒤 필드를 바꾸면 변경 감지가 동작하지 않는다.
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query("update ShortformStatsEntity s"
       + " set s.commentCount = s.commentCount + :delta, s.updatedAt = :now"

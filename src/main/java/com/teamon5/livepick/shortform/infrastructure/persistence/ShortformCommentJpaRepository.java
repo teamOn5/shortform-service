@@ -8,6 +8,8 @@ import org.springframework.data.repository.query.Param;
 
 interface ShortformCommentJpaRepository extends JpaRepository<ShortformCommentEntity, Long> {
 
+  // clearAutomatically는 UPDATE 뒤 영속성 컨텍스트를 비운다.
+  // 같은 트랜잭션에서 엔티티를 읽은 뒤 필드를 바꾸면 변경 감지가 동작하지 않는다.
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query("update ShortformCommentEntity c"
       + " set c.status = com.teamon5.livepick.shortform.infrastructure.persistence"
