@@ -35,7 +35,8 @@ public class ShortformCommentController {
   @Operation(summary = "댓글 목록", description = "로그인 없이 조회한다. "
       + "status가 visible인 댓글만 최신순(created_at desc, id desc)이다. "
       + "공개된 숏폼만 가능하고, 없거나 삭제된 숏폼은 404다. "
-      + "page는 0부터, size 기본 20, 최대 50.")
+      + "page는 0부터이고, page와 size를 곱해도 int 범위를 넘지 않도록 page 상한이 있다. "
+      + "size 기본 20, 최대 50.")
   @GetMapping
   public CommentPageResponse list(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,

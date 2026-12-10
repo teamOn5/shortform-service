@@ -23,6 +23,7 @@ public class ShortformCommentService {
 
   static final int DEFAULT_SIZE = 20;
   static final int MAX_SIZE = 50;
+  static final int MAX_PAGE = Integer.MAX_VALUE / MAX_SIZE;
   static final int MAX_BODY_LENGTH = 1000;
 
   private final ShortformRepository shortformRepository;
@@ -31,14 +32,11 @@ public class ShortformCommentService {
   @Transactional(readOnly = true)
   public CommentPage list(Long shortformId, int page, int size) {
     requirePublished(shortformId);
-    int safePage = Math.max(page, 0);
     int safeSize = size <= 0 ? DEFAULT_SIZE : Math.min(size, MAX_SIZE);
-    List<ShortformComment> visible = commentRepository.findVisible(shortformId, safePage, safeSize)
-        .stream()
-        .filter(ShortformComment::visible)
-        .toList();
-    boolean hasNext = visible.size() > safeSize;
-    List<ShortformComment> pageItems = hasNext ? visible.subList(0, safeSize) : visible;
+    int safePage = Math.min(Math.max(page, 0), MAX_PAGE);
+    List<ShortformComment> rows = commentRepository.findVisible(shortformId, safePage, safeSize);
+    boolean hasNext = rows.size() > safeSize;
+    List<ShortformComment> pageItems = hasNext ? rows.subList(0, safeSize) : rows;
     return new CommentPage(pageItems, hasNext);
   }
 
