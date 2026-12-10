@@ -3,6 +3,7 @@ package com.teamon5.livepick.shortform.application;
 import com.teamon5.livepick.shortform.application.command.CreateShortformCommand;
 import com.teamon5.livepick.shortform.application.command.UpdateShortformCommand;
 import com.teamon5.livepick.shortform.domain.Shortform;
+import com.teamon5.livepick.shortform.domain.ShortformReactionRepository;
 import com.teamon5.livepick.shortform.domain.ShortformRepository;
 import com.teamon5.livepick.shortform.domain.exception.ShortformNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShortformService {
 
   private final ShortformRepository shortformRepository;
+  private final ShortformReactionRepository reactionRepository;
 
   public Shortform create(CreateShortformCommand command) {
     Shortform shortform = Shortform.create(
@@ -22,7 +24,9 @@ public class ShortformService {
         command.title(),
         command.description(),
         command.durationSeconds());
-    return shortformRepository.save(shortform);
+    Shortform saved = shortformRepository.save(shortform);
+    reactionRepository.ensureStats(saved.getId());
+    return saved;
   }
 
   @Transactional(readOnly = true)

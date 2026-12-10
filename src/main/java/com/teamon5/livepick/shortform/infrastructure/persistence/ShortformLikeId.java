@@ -19,4 +19,9 @@ public class ShortformLikeId implements Serializable {
 
   @Column(name = "shortform_id", nullable = false)
   private Long shortformId;
+
+  public ShortformLikeId(Long userId, Long shortformId) {
+    this.userId = userId;
+    this.shortformId = shortformId;
+  }
 }

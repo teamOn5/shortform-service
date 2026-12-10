@@ -30,4 +30,14 @@ public class ShortformStatsEntity {
 
   @Column(name = "updated_at", nullable = false, columnDefinition = "datetime(6)")
   private LocalDateTime updatedAt;
+
+  public static ShortformStatsEntity create(Long shortformId) {
+    ShortformStatsEntity stats = new ShortformStatsEntity();
+    stats.shortformId = shortformId;
+    stats.likeCount = 0;
+    stats.commentCount = 0;
+    stats.viewCount = 0L;
+    stats.updatedAt = LocalDateTime.now();
+    return stats;
+  }
 }

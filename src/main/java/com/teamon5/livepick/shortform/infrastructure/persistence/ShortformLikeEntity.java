@@ -23,4 +23,26 @@ public class ShortformLikeEntity {
 
   @Column(name = "updated_at", nullable = false, columnDefinition = "datetime(6)")
   private LocalDateTime updatedAt;
+
+  public static ShortformLikeEntity create(Long userId, Long shortformId) {
+    ShortformLikeEntity like = new ShortformLikeEntity();
+    like.id = new ShortformLikeId(userId, shortformId);
+    like.status = ShortformLikeStatus.ACTIVE;
+    like.updatedAt = LocalDateTime.now();
+    return like;
+  }
+
+  public boolean isActive() {
+    return status == ShortformLikeStatus.ACTIVE;
+  }
+
+  public void activate() {
+    this.status = ShortformLikeStatus.ACTIVE;
+    this.updatedAt = LocalDateTime.now();
+  }
+
+  public void cancel() {
+    this.status = ShortformLikeStatus.CANCELED;
+    this.updatedAt = LocalDateTime.now();
+  }
 }
