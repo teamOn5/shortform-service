@@ -54,6 +54,7 @@ public class ShortformService {
 
   private Shortform find(Long shortformId) {
     return shortformRepository.findById(shortformId)
+        .filter(shortform -> shortform.getDeletedAt() == null)
         .orElseThrow(() -> new ShortformNotFoundException(shortformId));
   }
 }

@@ -15,7 +15,12 @@ public interface ShortformReactionRepository {
 
   Optional<Boolean> findLikeActive(Long userId, Long shortformId);
 
-  void saveActiveLike(Long userId, Long shortformId);
+  /** 처음 누르는 좋아요. 이미 행이 있으면 DataIntegrityViolationException. */
+  void saveFirstLike(Long userId, Long shortformId);
 
-  void cancelLike(Long userId, Long shortformId);
+  /** canceled → active. 실제로 바뀌었으면 true. */
+  boolean reactivateLike(Long userId, Long shortformId);
+
+  /** active → canceled. 실제로 바뀌었으면 true. */
+  boolean cancelLike(Long userId, Long shortformId);
 }

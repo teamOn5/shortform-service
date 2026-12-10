@@ -22,13 +22,19 @@ public class ShortformReactionRepositoryImpl implements ShortformReactionReposit
 
   @Override
   public long increaseView(Long shortformId) {
-    statsJpaRepository.increaseView(shortformId, LocalDateTime.now());
+    int updated = statsJpaRepository.increaseView(shortformId, LocalDateTime.now());
+    if (updated == 0) {
+      throw new IllegalStateException("숏폼 통계 행이 없습니다. shortformId=" + shortformId);
+    }
     return statsJpaRepository.findViewCount(shortformId);
   }
 
   @Override
   public int addLike(Long shortformId, int delta) {
-    statsJpaRepository.addLike(shortformId, delta, LocalDateTime.now());
+    int updated = statsJpaRepository.addLike(shortformId, delta, LocalDateTime.now());
+    if (updated == 0) {
+      throw new IllegalStateException("좋아요 수를 바꿀 수 없습니다. shortformId=" + shortformId);
+    }
     return statsJpaRepository.findLikeCount(shortformId);
   }
 
@@ -39,19 +45,25 @@ public class ShortformReactionRepositoryImpl implements ShortformReactionReposit
   }
 
   @Override
-  public void saveActiveLike(Long userId, Long shortformId) {
-    ShortformLikeId id = new ShortformLikeId(userId, shortformId);
-    ShortformLikeEntity like = likeJpaRepository.findById(id)
-        .orElseGet(() -> ShortformLikeEntity.create(userId, shortformId));
-    like.activate();
-    likeJpaRepository.saveAndFlush(like);
+  public void saveFirstLike(Long userId, Long shortformId) {
+    likeJpaRepository.saveAndFlush(ShortformLikeEntity.create(userId, shortformId));
   }
 
   @Override
-  public void cancelLike(Long userId, Long shortformId) {
-    ShortformLikeEntity like = likeJpaRepository.findById(new ShortformLikeId(userId, shortformId))
-        .orElseThrow();
-    like.cancel();
-    likeJpaRepository.saveAndFlush(like);
+  public boolean reactivateLike(Long userId, Long shortformId) {
+    return likeJpaRepository.changeStatus(
+        new ShortformLikeId(userId, shortformId),
+        ShortformLikeStatus.CANCELED,
+        ShortformLikeStatus.ACTIVE,
+        LocalDateTime.now()) == 1;
+  }
+
+  @Override
+  public boolean cancelLike(Long userId, Long shortformId) {
+    return likeJpaRepository.changeStatus(
+        new ShortformLikeId(userId, shortformId),
+        ShortformLikeStatus.ACTIVE,
+        ShortformLikeStatus.CANCELED,
+        LocalDateTime.now()) == 1;
   }
 }

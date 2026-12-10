@@ -42,7 +42,6 @@ class ShortformReactionServiceTest {
     when(reactionRepository.increaseView(9L)).thenReturn(3L);
 
     assertEquals(3L, service.increaseView(9L));
-    verify(reactionRepository).ensureStats(9L);
   }
 
   @Test
@@ -70,10 +69,10 @@ class ShortformReactionServiceTest {
     Shortform shortform = published();
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(shortform));
     when(reactionRepository.findLikeActive(3L, 9L)).thenReturn(Optional.of(false));
+    when(reactionRepository.reactivateLike(3L, 9L)).thenReturn(true);
     when(reactionRepository.addLike(9L, 1)).thenReturn(4);
 
     assertEquals(4, service.like(9L, 3L));
-    verify(reactionRepository).saveActiveLike(3L, 9L);
   }
 
   private Shortform published() {

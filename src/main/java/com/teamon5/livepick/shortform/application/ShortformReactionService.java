@@ -9,6 +9,7 @@ import com.teamon5.livepick.shortform.domain.exception.IllegalShortformStateExce
 import com.teamon5.livepick.shortform.domain.exception.LoginRequiredException;
 import com.teamon5.livepick.shortform.domain.exception.NotLikedException;
 import com.teamon5.livepick.shortform.domain.exception.ShortformNotFoundException;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -24,22 +25,18 @@ public class ShortformReactionService {
 
   public long increaseView(Long shortformId) {
     requirePublished(shortformId);
-    reactionRepository.ensureStats(shortformId);
     return reactionRepository.increaseView(shortformId);
   }
 
   public int like(Long shortformId, Long userId) {
     requireUser(userId);
     requirePublished(shortformId);
-    reactionRepository.ensureStats(shortformId);
-    Boolean active = reactionRepository.findLikeActive(userId, shortformId).orElse(null);
-    if (Boolean.TRUE.equals(active)) {
-      throw new AlreadyLikedException();
-    }
-    if (active == null) {
+    Optional<Boolean> active = reactionRepository.findLikeActive(userId, shortformId);
+    if (active.isEmpty()) {
       saveFirstLike(userId, shortformId);
-    } else {
-      reactionRepository.saveActiveLike(userId, shortformId);
+    } else if (!reactionRepository.reactivateLike(userId, shortformId)) {
+      // 이미 active였거나, 동시에 들어온 다른 요청이 먼저 바꿈
+      throw new AlreadyLikedException();
     }
     return reactionRepository.addLike(shortformId, 1);
   }
@@ -47,17 +44,15 @@ public class ShortformReactionService {
   public int unlike(Long shortformId, Long userId) {
     requireUser(userId);
     requirePublished(shortformId);
-    boolean active = reactionRepository.findLikeActive(userId, shortformId).orElse(false);
-    if (!active) {
+    if (!reactionRepository.cancelLike(userId, shortformId)) {
       throw new NotLikedException();
     }
-    reactionRepository.cancelLike(userId, shortformId);
     return reactionRepository.addLike(shortformId, -1);
   }
 
   private void saveFirstLike(Long userId, Long shortformId) {
     try {
-      reactionRepository.saveActiveLike(userId, shortformId);
+      reactionRepository.saveFirstLike(userId, shortformId);
     } catch (DataIntegrityViolationException exception) {
       throw new AlreadyLikedException();
     }
