@@ -121,6 +121,22 @@ class ShortformTest {
   }
 
   @Test
+  void statusFromRejectsUnknownValue() {
+    IllegalArgumentException exception = assertThrows(
+        IllegalArgumentException.class,
+        () -> ShortformStatus.from("archived"));
+
+    assertEquals("알 수 없는 숏폼 상태입니다. status=archived", exception.getMessage());
+  }
+
+  @Test
+  void statusValueAndFromRoundTrip() {
+    for (ShortformStatus status : ShortformStatus.values()) {
+      assertEquals(status, ShortformStatus.from(status.value()));
+    }
+  }
+
+  @Test
   void republishKeepsFirstPublishedAt() {
     LocalDateTime firstPublishedAt = LocalDateTime.of(2026, 1, 2, 3, 4);
     Shortform shortform = restored(1L, ShortformStatus.HIDDEN, firstPublishedAt);
