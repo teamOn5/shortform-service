@@ -1,8 +1,10 @@
 package com.teamon5.livepick.shortform.domain.exception;
 
-public class CommentNotFoundException extends RuntimeException {
+import com.msa.common.core.error.BusinessException;
+
+public class CommentNotFoundException extends BusinessException {
 
   public CommentNotFoundException() {
-    super("댓글을 찾을 수 없습니다.");
+    super(ShortformErrorCode.COMMENT_NOT_FOUND);
   }
 }

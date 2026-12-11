@@ -41,6 +41,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
+    // 팀 공통 응답(ApiResponse)·예외(BusinessException). shop·live-service와 같은 버전
+    implementation 'com.teamon5:common-core:0.2.1'
+    implementation 'com.teamon5:common-web:0.1.0'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

@@ -12,7 +12,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import com.msa.common.web.response.ApiResponse;
+import com.msa.common.web.response.ApiResponses;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,60 +37,60 @@ public class ShortformController {
   private final ShortformReactionService reactionService;
 
   @PostMapping
-  public ResponseEntity<ShortformResponse> create(@Valid @RequestBody CreateShortformRequest request) {
-    ShortformResponse response = ShortformResponse.from(shortformService.create(request.toCommand()));
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  public ResponseEntity<ApiResponse<ShortformResponse>> create(
+      @Valid @RequestBody CreateShortformRequest request) {
+    return ApiResponses.created(ShortformResponse.from(shortformService.create(request.toCommand())));
   }
 
   @GetMapping("/{shortformId}")
-  public ShortformResponse get(@PathVariable Long shortformId) {
-    return ShortformResponse.from(shortformService.get(shortformId));
+  public ResponseEntity<ApiResponse<ShortformResponse>> get(@PathVariable Long shortformId) {
+    return ApiResponses.ok(ShortformResponse.from(shortformService.get(shortformId)));
   }
 
   @PatchMapping("/{shortformId}")
-  public ShortformResponse update(
+  public ResponseEntity<ApiResponse<ShortformResponse>> update(
       @PathVariable Long shortformId,
       @Valid @RequestBody UpdateShortformRequest request) {
-    return ShortformResponse.from(shortformService.update(shortformId, request.toCommand()));
+    return ApiResponses.ok(ShortformResponse.from(shortformService.update(shortformId, request.toCommand())));
   }
 
   @PostMapping("/{shortformId}/publish")
-  public ShortformResponse publish(@PathVariable Long shortformId) {
-    return ShortformResponse.from(shortformService.publish(shortformId));
+  public ResponseEntity<ApiResponse<ShortformResponse>> publish(@PathVariable Long shortformId) {
+    return ApiResponses.ok(ShortformResponse.from(shortformService.publish(shortformId)));
   }
 
   @PostMapping("/{shortformId}/hide")
-  public ShortformResponse hide(@PathVariable Long shortformId) {
-    return ShortformResponse.from(shortformService.hide(shortformId));
+  public ResponseEntity<ApiResponse<ShortformResponse>> hide(@PathVariable Long shortformId) {
+    return ApiResponses.ok(ShortformResponse.from(shortformService.hide(shortformId)));
   }
 
   @Operation(summary = "조회수 1 증가", description = "공개된 숏폼만 가능하다. "
       + "shortform_stats.view_count를 읽어 더하지 않고 UPDATE로 1을 더한다. "
       + "완료 SQL의 최다 조회수 정렬 기준이다.")
   @PostMapping("/{shortformId}/views")
-  public ViewCountResponse increaseView(
+  public ResponseEntity<ApiResponse<ViewCountResponse>> increaseView(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId) {
-    return new ViewCountResponse(reactionService.increaseView(shortformId));
+    return ApiResponses.ok(new ViewCountResponse(reactionService.increaseView(shortformId)));
   }
 
   @Operation(summary = "좋아요", description = "완료 SQL: 회원당 한 행, status는 active 또는 canceled. "
       + "이미 active면 409. 취소 후 다시 누르면 같은 행을 active로 되돌리고 like_count를 1 더한다. "
       + "Gateway가 넣은 X-User-Id가 없으면 401.")
   @PostMapping("/{shortformId}/likes")
-  public LikeStateResponse like(
+  public ResponseEntity<ApiResponse<LikeStateResponse>> like(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
       @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
       @RequestHeader(name = "X-User-Id", required = false) Long userId) {
-    return new LikeStateResponse(true, reactionService.like(shortformId, userId));
+    return ApiResponses.ok(new LikeStateResponse(true, reactionService.like(shortformId, userId)));
   }
 
   @Operation(summary = "좋아요 취소", description = "active인 좋아요만 취소한다. "
       + "행은 삭제하지 않고 status를 canceled로 바꾼 뒤 like_count를 1 뺀다.")
   @DeleteMapping("/{shortformId}/likes")
-  public LikeStateResponse unlike(
+  public ResponseEntity<ApiResponse<LikeStateResponse>> unlike(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
       @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
       @RequestHeader(name = "X-User-Id", required = false) Long userId) {
-    return new LikeStateResponse(false, reactionService.unlike(shortformId, userId));
+    return ApiResponses.ok(new LikeStateResponse(false, reactionService.unlike(shortformId, userId)));
   }
 }
