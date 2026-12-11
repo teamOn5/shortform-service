@@ -14,8 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.shortform.application.ShortformCommentService;
 import com.teamon5.livepick.shortform.application.ShortformCommentService.CommentPage;
+import com.teamon5.livepick.shortform.application.ShortformLinkService;
 import com.teamon5.livepick.shortform.application.ShortformReactionService;
 import com.teamon5.livepick.shortform.application.ShortformService;
+import com.teamon5.livepick.shortform.domain.ShortformLinks;
 import com.teamon5.livepick.shortform.domain.exception.CommentNotFoundException;
 import com.teamon5.livepick.shortform.domain.exception.LoginRequiredException;
 import com.teamon5.livepick.shortform.domain.exception.ShortformNotFoundException;
@@ -31,7 +33,8 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * 외부 API 응답이 팀 공통 형식(ApiResponse: status, code, message, data, errors, timestamp)인지 확인한다.
  */
-@WebMvcTest(controllers = {ShortformController.class, ShortformCommentController.class})
+@WebMvcTest(controllers = {
+    ShortformController.class, ShortformCommentController.class, ShortformLinkController.class})
 @Import(GlobalExceptionHandler.class)
 class ShortformCommonResponseTest {
 
@@ -46,6 +49,34 @@ class ShortformCommonResponseTest {
 
   @MockitoBean
   private ShortformCommentService commentService;
+
+  @MockitoBean
+  private ShortformLinkService linkService;
+
+  @Test
+  void linksAreWrappedInApiResponse() throws Exception {
+    given(linkService.get(1L)).willReturn(new ShortformLinks(
+        List.of(new ShortformLinks.Media(10L, "video")),
+        List.of(),
+        List.of(new ShortformLinks.Sku(20L, 1)),
+        null));
+
+    mockMvc.perform(get("/api/shortforms/1/links"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200))
+        .andExpect(jsonPath("$.data.media[0].mediaId").value(10))
+        .andExpect(jsonPath("$.data.skus[0].skuId").value(20))
+        .andExpect(jsonPath("$.data.liveClip").doesNotExist());
+  }
+
+  @Test
+  void linksOfMissingShortformIs404() throws Exception {
+    given(linkService.get(99L)).willThrow(new ShortformNotFoundException(99L));
+
+    mockMvc.perform(get("/api/shortforms/99/links"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("SHORTFORM4040"));
+  }
 
   @Test
   void successIsWrappedInApiResponse() throws Exception {
