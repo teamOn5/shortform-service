@@ -1,8 +1,10 @@
 package com.teamon5.livepick.shortform.domain.exception;
 
-public class AlreadyLikedException extends RuntimeException {
+import com.msa.common.core.error.BusinessException;
+
+public class AlreadyLikedException extends BusinessException {
 
   public AlreadyLikedException() {
-    super("이미 좋아요를 눌렀습니다.");
+    super(ShortformErrorCode.ALREADY_LIKED);
   }
 }
