@@ -18,9 +18,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
 class ShortformReactionServiceTest {
+
+  private static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+  private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-000000000003");
 
   @Mock
   private ShortformRepository shortformRepository;
@@ -46,7 +50,7 @@ class ShortformReactionServiceTest {
 
   @Test
   void uploadedShortformRejectsView() {
-    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(1L, "제목", null, 12)));
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(SELLER, "제목", null, 12)));
 
     assertThrows(IllegalShortformStateException.class, () -> service.increaseView(9L));
     verify(reactionRepository, never()).increaseView(9L);
@@ -58,9 +62,9 @@ class ShortformReactionServiceTest {
 
     Shortform shortform = published();
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(shortform));
-    when(reactionRepository.findLikeActive(3L, 9L)).thenReturn(Optional.of(true));
+    when(reactionRepository.findLikeActive(USER, 9L)).thenReturn(Optional.of(true));
 
-    assertThrows(AlreadyLikedException.class, () -> service.like(9L, 3L));
+    assertThrows(AlreadyLikedException.class, () -> service.like(9L, USER));
     verify(reactionRepository, never()).addLike(9L, 1);
   }
 
@@ -68,15 +72,15 @@ class ShortformReactionServiceTest {
   void canceledLikeBecomesActiveAgain() {
     Shortform shortform = published();
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(shortform));
-    when(reactionRepository.findLikeActive(3L, 9L)).thenReturn(Optional.of(false));
-    when(reactionRepository.reactivateLike(3L, 9L)).thenReturn(true);
+    when(reactionRepository.findLikeActive(USER, 9L)).thenReturn(Optional.of(false));
+    when(reactionRepository.reactivateLike(USER, 9L)).thenReturn(true);
     when(reactionRepository.addLike(9L, 1)).thenReturn(4);
 
-    assertEquals(4, service.like(9L, 3L));
+    assertEquals(4, service.like(9L, USER));
   }
 
   private Shortform published() {
-    Shortform shortform = Shortform.create(1L, "제목", null, 12);
+    Shortform shortform = Shortform.create(SELLER, "제목", null, 12);
     shortform.publish();
     return shortform;
   }

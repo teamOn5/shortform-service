@@ -3,7 +3,7 @@
 -- dev 서버는 ddl-auto=update라 자동으로 만들어지지만, 운영은 이 DDL로 만든다.
 CREATE TABLE IF NOT EXISTS shortform_media_files (
     id                 BIGINT       NOT NULL AUTO_INCREMENT,
-    uploader_id        BIGINT       NOT NULL,
+    uploader_id        CHAR(36)     NOT NULL,
     media_type         VARCHAR(16)  NOT NULL COMMENT 'image | video',
     status             VARCHAR(16)  NOT NULL COMMENT 'pending | completed',
     original_file_name VARCHAR(255) NOT NULL,

@@ -45,7 +45,7 @@ public class ShortformMediaService {
   private final MediaStorage mediaStorage;
 
   @Transactional
-  public UploadTicket issueUploadUrl(Long userId, String fileName, String contentType, long fileSize) {
+  public UploadTicket issueUploadUrl(UUID userId, String fileName, String contentType, long fileSize) {
     requireLogin(userId);
     String type = normalize(contentType);
     MediaType mediaType = mediaTypeOf(type);
@@ -64,7 +64,7 @@ public class ShortformMediaService {
   }
 
   @Transactional
-  public ShortformMediaFile complete(Long userId, Long mediaId) {
+  public ShortformMediaFile complete(UUID userId, Long mediaId) {
     requireLogin(userId);
     ShortformMediaFile media = find(mediaId);
     if (!media.isUploadedBy(userId)) {
@@ -101,8 +101,8 @@ public class ShortformMediaService {
         .orElseThrow(() -> new MediaException(ShortformErrorCode.MEDIA_NOT_FOUND));
   }
 
-  private static void requireLogin(Long userId) {
-    if (userId == null || userId <= 0) {
+  private static void requireLogin(UUID userId) {
+    if (userId == null) {
       throw new LoginRequiredException();
     }
   }

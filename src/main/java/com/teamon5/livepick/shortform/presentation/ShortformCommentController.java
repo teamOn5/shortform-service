@@ -22,9 +22,10 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.UUID;
 
 @Tag(name = "숏폼 댓글", description = "공개 숏폼의 댓글 목록·작성·삭제. "
-    + "Gateway 경유 경로는 /shortform-service/api/shortforms/{shortformId}/comments 이다. "
+    + "Gateway 경유 경로도 /api/shortforms/{shortformId}/comments 로 같다. "
     + "댓글 수는 shortform_stats.comment_count를 UPDATE로 증감한다. "
     + "삭제는 행을 지우지 않고 status를 deleted로 바꾼다.")
 @RestController
@@ -55,8 +56,8 @@ public class ShortformCommentController {
   @PostMapping
   public ResponseEntity<ApiResponse<CommentResponse>> write(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId,
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더 X-User-Id")
+      @RequestHeader(name = "X-User-Id", required = false) UUID userId,
       @Valid @RequestBody CreateCommentRequest request) {
     return ApiResponses.created(
         CommentResponse.from(commentService.write(shortformId, userId, request.body())));
@@ -70,8 +71,8 @@ public class ShortformCommentController {
   public ResponseEntity<ApiResponse<Void>> delete(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
       @Parameter(description = "shortform_comments.id") @PathVariable Long commentId,
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId) {
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더 X-User-Id")
+      @RequestHeader(name = "X-User-Id", required = false) UUID userId) {
     commentService.delete(shortformId, commentId, userId);
     return ApiResponses.ok();
   }

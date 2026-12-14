@@ -26,6 +26,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import java.util.UUID;
 
 /**
  * 미디어 API의 응답 형식. ShortformController(/api/shortforms/{shortformId})와 경로가 겹치지 않는지도 함께 본다.
@@ -33,6 +34,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(controllers = {ShortformMediaController.class, ShortformController.class})
 @Import(GlobalExceptionHandler.class)
 class ShortformMediaControllerTest {
+
+  private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-000000000007");
 
   @Autowired
   private MockMvc mockMvc;
@@ -48,12 +51,12 @@ class ShortformMediaControllerTest {
 
   @Test
   void uploadUrlIsCreatedInApiResponse() throws Exception {
-    given(mediaService.issueUploadUrl(7L, "clip.mp4", "video/mp4", 1024L)).willReturn(new UploadTicket(
+    given(mediaService.issueUploadUrl(USER, "clip.mp4", "video/mp4", 1024L)).willReturn(new UploadTicket(
         1L, "https://bucket.s3/put", Map.of("Content-Type", "video/mp4"),
         LocalDateTime.of(2026, 12, 14, 10, 5)));
 
     mockMvc.perform(post("/api/shortforms/media/upload-url")
-            .header("X-User-Id", 7)
+            .header("X-User-Id", USER)
             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
             .content("{\"fileName\":\"clip.mp4\",\"contentType\":\"video/mp4\",\"fileSize\":1024}"))
         .andExpect(status().isCreated())
@@ -67,7 +70,7 @@ class ShortformMediaControllerTest {
   @Test
   void uploadUrlWithoutFileSizeIsValidationError() throws Exception {
     mockMvc.perform(post("/api/shortforms/media/upload-url")
-            .header("X-User-Id", 7)
+            .header("X-User-Id", USER)
             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
             .content("{\"fileName\":\"clip.mp4\",\"contentType\":\"video/mp4\"}"))
         .andExpect(status().isBadRequest())
@@ -77,11 +80,11 @@ class ShortformMediaControllerTest {
   @Test
   void completeReturnsMediaWithServerUrl() throws Exception {
     LocalDateTime now = LocalDateTime.of(2026, 12, 14, 10, 0);
-    given(mediaService.complete(7L, 1L)).willReturn(new ShortformMediaFile(
-        1L, 7L, MediaType.VIDEO, MediaFileStatus.COMPLETED, "clip.mp4",
+    given(mediaService.complete(USER, 1L)).willReturn(new ShortformMediaFile(
+        1L, USER, MediaType.VIDEO, MediaFileStatus.COMPLETED, "clip.mp4",
         "shortforms/videos/x.mp4", "video/mp4", 1024L, now, now, now));
 
-    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-User-Id", 7))
+    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-User-Id", USER))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.mediaId").value(1))
         .andExpect(jsonPath("$.data.mediaType").value("video"))
@@ -91,10 +94,10 @@ class ShortformMediaControllerTest {
 
   @Test
   void completeWithoutUploadedFileIs400() throws Exception {
-    given(mediaService.complete(eq(7L), eq(1L)))
+    given(mediaService.complete(eq(USER), eq(1L)))
         .willThrow(new MediaException(ShortformErrorCode.MEDIA_NOT_UPLOADED));
 
-    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-User-Id", 7))
+    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-User-Id", USER))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("SHORTFORM4003"));
   }

@@ -32,10 +32,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ShortformMediaServiceTest {
+
+  private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-000000000007");
+  private static final UUID OTHER_USER = UUID.fromString("00000000-0000-0000-0000-000000000008");
 
   @Mock
   private ShortformMediaFileRepository repository;
@@ -53,12 +57,12 @@ class ShortformMediaServiceTest {
 
   @Test
   void issueUploadUrlSavesPendingAndReturnsPresignedPut() {
-    when(repository.savePending(eq(7L), eq(MediaType.VIDEO), eq("clip.MP4"), anyString(),
+    when(repository.savePending(eq(USER), eq(MediaType.VIDEO), eq("clip.MP4"), anyString(),
         eq("video/mp4"), eq(1024L), any())).thenReturn(media(1L, MediaFileStatus.PENDING, "k"));
     when(storage.presignUpload(anyString(), eq("video/mp4"), eq(Duration.ofMinutes(5))))
         .thenReturn("https://bucket.s3/presigned-put");
 
-    UploadTicket ticket = service.issueUploadUrl(7L, " clip.MP4 ", "Video/MP4", 1024L);
+    UploadTicket ticket = service.issueUploadUrl(USER, " clip.MP4 ", "Video/MP4", 1024L);
 
     assertEquals(1L, ticket.mediaId());
     assertEquals("https://bucket.s3/presigned-put", ticket.uploadUrl());
@@ -72,14 +76,14 @@ class ShortformMediaServiceTest {
   @Test
   void issueUploadUrlRejectsUnsupportedTypeAndTooLargeFile() {
     MediaException wrongType = assertThrows(MediaException.class,
-        () -> service.issueUploadUrl(7L, "a.gif", "image/gif", 10L));
+        () -> service.issueUploadUrl(USER, "a.gif", "image/gif", 10L));
     assertEquals(ShortformErrorCode.INVALID_MEDIA, wrongType.getErrorCode());
 
     MediaException tooLarge = assertThrows(MediaException.class,
-        () -> service.issueUploadUrl(7L, "a.png", "image/png", ShortformMediaService.MAX_IMAGE_SIZE + 1));
+        () -> service.issueUploadUrl(USER, "a.png", "image/png", ShortformMediaService.MAX_IMAGE_SIZE + 1));
     assertEquals(ShortformErrorCode.INVALID_MEDIA, tooLarge.getErrorCode());
 
-    verify(repository, never()).savePending(anyLong(), any(), anyString(), anyString(), anyString(),
+    verify(repository, never()).savePending(any(), any(), anyString(), anyString(), anyString(),
         anyLong(), any());
   }
 
@@ -97,7 +101,7 @@ class ShortformMediaServiceTest {
     when(storage.findObject("shortforms/images/a.png"))
         .thenReturn(Optional.of(new StoredObject(1024L, "image/png")));
 
-    ShortformMediaFile result = service.complete(7L, 1L);
+    ShortformMediaFile result = service.complete(USER, 1L);
 
     assertSame(completed, result);
     verify(repository).markCompleted(eq(1L), any(LocalDateTime.class));
@@ -109,11 +113,11 @@ class ShortformMediaServiceTest {
     when(repository.findById(1L)).thenReturn(Optional.of(pending));
 
     when(storage.findObject("k")).thenReturn(Optional.empty());
-    MediaException missing = assertThrows(MediaException.class, () -> service.complete(7L, 1L));
+    MediaException missing = assertThrows(MediaException.class, () -> service.complete(USER, 1L));
     assertEquals(ShortformErrorCode.MEDIA_NOT_UPLOADED, missing.getErrorCode());
 
     when(storage.findObject("k")).thenReturn(Optional.of(new StoredObject(999L, "image/png")));
-    MediaException mismatch = assertThrows(MediaException.class, () -> service.complete(7L, 1L));
+    MediaException mismatch = assertThrows(MediaException.class, () -> service.complete(USER, 1L));
     assertEquals(ShortformErrorCode.MEDIA_MISMATCH, mismatch.getErrorCode());
 
     verify(repository, never()).markCompleted(anyLong(), any());
@@ -123,7 +127,7 @@ class ShortformMediaServiceTest {
   void completeByAnotherUserIsForbidden() {
     when(repository.findById(1L)).thenReturn(Optional.of(media(1L, MediaFileStatus.PENDING, "k")));
 
-    MediaException e = assertThrows(MediaException.class, () -> service.complete(8L, 1L));
+    MediaException e = assertThrows(MediaException.class, () -> service.complete(OTHER_USER, 1L));
 
     assertEquals(ShortformErrorCode.MEDIA_FORBIDDEN, e.getErrorCode());
   }
@@ -144,7 +148,7 @@ class ShortformMediaServiceTest {
 
   private static ShortformMediaFile media(Long id, MediaFileStatus status, String key) {
     LocalDateTime now = LocalDateTime.of(2026, 12, 14, 10, 0);
-    return new ShortformMediaFile(id, 7L, MediaType.IMAGE, status, "a.png", key, "image/png", 1024L,
+    return new ShortformMediaFile(id, USER, MediaType.IMAGE, status, "a.png", key, "image/png", 1024L,
         now.plusMinutes(5), status == MediaFileStatus.COMPLETED ? now : null, now);
   }
 }

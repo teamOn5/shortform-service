@@ -5,7 +5,10 @@ import com.teamon5.livepick.shortform.application.command.UpdateShortformCommand
 import com.teamon5.livepick.shortform.domain.Shortform;
 import com.teamon5.livepick.shortform.domain.ShortformReactionRepository;
 import com.teamon5.livepick.shortform.domain.ShortformRepository;
+import com.teamon5.livepick.shortform.domain.exception.ShortformErrorCode;
+import com.teamon5.livepick.shortform.domain.exception.ShortformForbiddenException;
 import com.teamon5.livepick.shortform.domain.exception.ShortformNotFoundException;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +21,9 @@ public class ShortformService {
   private final ShortformRepository shortformRepository;
   private final ShortformReactionRepository reactionRepository;
 
-  public Shortform create(CreateShortformCommand command) {
+  public Shortform create(ShortformActor actor, CreateShortformCommand command) {
     Shortform shortform = Shortform.create(
-        command.sellerId(),
+        actor.requireSeller(),
         command.title(),
         command.description(),
         command.durationSeconds());
@@ -34,22 +37,31 @@ public class ShortformService {
     return find(shortformId);
   }
 
-  public Shortform update(Long shortformId, UpdateShortformCommand command) {
-    Shortform shortform = find(shortformId);
+  public Shortform update(ShortformActor actor, Long shortformId, UpdateShortformCommand command) {
+    Shortform shortform = findOwned(actor, shortformId);
     shortform.changeInfo(command.title(), command.description());
     return shortformRepository.save(shortform);
   }
 
-  public Shortform publish(Long shortformId) {
-    Shortform shortform = find(shortformId);
+  public Shortform publish(ShortformActor actor, Long shortformId) {
+    Shortform shortform = findOwned(actor, shortformId);
     shortform.publish();
     return shortformRepository.save(shortform);
   }
 
-  public Shortform hide(Long shortformId) {
-    Shortform shortform = find(shortformId);
+  public Shortform hide(ShortformActor actor, Long shortformId) {
+    Shortform shortform = findOwned(actor, shortformId);
     shortform.hide();
     return shortformRepository.save(shortform);
+  }
+
+  private Shortform findOwned(ShortformActor actor, Long shortformId) {
+    UUID userId = actor.requireSeller();
+    Shortform shortform = find(shortformId);
+    if (!actor.isManager() && !shortform.isOwnedBy(userId)) {
+      throw new ShortformForbiddenException(ShortformErrorCode.SHORTFORM_FORBIDDEN);
+    }
+    return shortform;
   }
 
   private Shortform find(Long shortformId) {

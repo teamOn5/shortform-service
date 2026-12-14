@@ -5,6 +5,7 @@ import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,7 +25,7 @@ public class ShortformLikeEntity {
   @Column(name = "updated_at", nullable = false, columnDefinition = "datetime(6)")
   private LocalDateTime updatedAt;
 
-  public static ShortformLikeEntity create(Long userId, Long shortformId) {
+  public static ShortformLikeEntity create(UUID userId, Long shortformId) {
     ShortformLikeEntity like = new ShortformLikeEntity();
     like.id = new ShortformLikeId(userId, shortformId);
     like.status = ShortformLikeStatus.ACTIVE;

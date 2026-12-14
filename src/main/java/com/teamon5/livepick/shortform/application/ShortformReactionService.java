@@ -10,6 +10,7 @@ import com.teamon5.livepick.shortform.domain.exception.LoginRequiredException;
 import com.teamon5.livepick.shortform.domain.exception.NotLikedException;
 import com.teamon5.livepick.shortform.domain.exception.ShortformNotFoundException;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ public class ShortformReactionService {
     return reactionRepository.increaseView(shortformId);
   }
 
-  public int like(Long shortformId, Long userId) {
+  public int like(Long shortformId, UUID userId) {
     requireUser(userId);
     requirePublished(shortformId);
     Optional<Boolean> active = reactionRepository.findLikeActive(userId, shortformId);
@@ -41,7 +42,7 @@ public class ShortformReactionService {
     return reactionRepository.addLike(shortformId, 1);
   }
 
-  public int unlike(Long shortformId, Long userId) {
+  public int unlike(Long shortformId, UUID userId) {
     requireUser(userId);
     requirePublished(shortformId);
     if (!reactionRepository.cancelLike(userId, shortformId)) {
@@ -50,7 +51,7 @@ public class ShortformReactionService {
     return reactionRepository.addLike(shortformId, -1);
   }
 
-  private void saveFirstLike(Long userId, Long shortformId) {
+  private void saveFirstLike(UUID userId, Long shortformId) {
     try {
       reactionRepository.saveFirstLike(userId, shortformId);
     } catch (DataIntegrityViolationException exception) {
@@ -58,8 +59,8 @@ public class ShortformReactionService {
     }
   }
 
-  private void requireUser(Long userId) {
-    if (userId == null || userId <= 0) {
+  private void requireUser(UUID userId) {
+    if (userId == null) {
       throw new LoginRequiredException();
     }
   }

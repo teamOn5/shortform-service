@@ -21,9 +21,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
 class ShortformLinkServiceTest {
+
+  private static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
   @Mock
   private ShortformRepository shortformRepository;
@@ -40,7 +43,7 @@ class ShortformLinkServiceTest {
 
   @Test
   void getReturnsMediaTagsSkusAndLiveClip() {
-    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(1L, "제목", null, 12)));
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(SELLER, "제목", null, 12)));
     ShortformLinks links = new ShortformLinks(
         List.of(new ShortformLinks.Media(3L, "video")),
         List.of(new ShortformLinks.Tag(8L)),
@@ -58,7 +61,7 @@ class ShortformLinkServiceTest {
 
   @Test
   void getAllowsMissingLiveClip() {
-    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(1L, "제목", null, 12)));
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(SELLER, "제목", null, 12)));
     when(linkRepository.findByShortformId(9L)).thenReturn(new ShortformLinks(List.of(), List.of(), List.of(), null));
 
     assertNull(service.get(9L).liveClip());
@@ -69,7 +72,7 @@ class ShortformLinkServiceTest {
     Shortform deleted = Shortform.restore(
         9L,
         "11111111-1111-1111-1111-111111111111",
-        1L,
+        SELLER,
         "제목",
         null,
         12,

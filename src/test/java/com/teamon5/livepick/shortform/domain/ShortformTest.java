@@ -9,8 +9,11 @@ import com.teamon5.livepick.shortform.domain.exception.IllegalShortformStateExce
 import com.teamon5.livepick.shortform.domain.exception.InvalidShortformException;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
+import java.util.UUID;
 
 class ShortformTest {
+
+  private static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
   @Test
   void createStartsAsUploaded() {
@@ -18,7 +21,7 @@ class ShortformTest {
 
     assertNull(shortform.getId());
     assertNotNull(shortform.getPublicId());
-    assertEquals(1L, shortform.getSellerId());
+    assertEquals(SELLER, shortform.getSellerId());
     assertEquals("제목", shortform.getTitle());
     assertEquals(ShortformStatus.UPLOADED, shortform.getStatus());
     assertNull(shortform.getPublishedAt());
@@ -27,7 +30,7 @@ class ShortformTest {
 
   @Test
   void trimsTitleAndBlankDescription() {
-    Shortform shortform = Shortform.create(1L, "  제목  ", "   ", 15);
+    Shortform shortform = Shortform.create(SELLER, "  제목  ", "   ", 15);
 
     assertEquals("제목", shortform.getTitle());
     assertNull(shortform.getDescription());
@@ -35,12 +38,12 @@ class ShortformTest {
 
   @Test
   void rejectsTitleThatTrimsToEmpty() {
-    assertThrows(InvalidShortformException.class, () -> Shortform.create(1L, "\0", null, 1));
+    assertThrows(InvalidShortformException.class, () -> Shortform.create(SELLER, "\0", null, 1));
   }
 
   @Test
   void rejectsNonPositiveDuration() {
-    assertThrows(InvalidShortformException.class, () -> Shortform.create(1L, "제목", null, 0));
+    assertThrows(InvalidShortformException.class, () -> Shortform.create(SELLER, "제목", null, 0));
   }
 
   @Test
@@ -103,21 +106,21 @@ class ShortformTest {
   void restoreRejectsPublishedWithoutPublishedAt() {
     assertThrows(
         IllegalShortformStateException.class,
-        () -> restored(1L, ShortformStatus.PUBLISHED, null));
+        () -> restored(SELLER, ShortformStatus.PUBLISHED, null));
   }
 
   @Test
   void restoreRejectsUploadedWithPublishedAt() {
     assertThrows(
         IllegalShortformStateException.class,
-        () -> restored(1L, ShortformStatus.UPLOADED, LocalDateTime.of(2026, 1, 2, 0, 0)));
+        () -> restored(SELLER, ShortformStatus.UPLOADED, LocalDateTime.of(2026, 1, 2, 0, 0)));
   }
 
   @Test
   void restoreRejectsHiddenWithoutPublishedAt() {
     assertThrows(
         IllegalShortformStateException.class,
-        () -> restored(1L, ShortformStatus.HIDDEN, null));
+        () -> restored(SELLER, ShortformStatus.HIDDEN, null));
   }
 
   @Test
@@ -139,7 +142,7 @@ class ShortformTest {
   @Test
   void republishKeepsFirstPublishedAt() {
     LocalDateTime firstPublishedAt = LocalDateTime.of(2026, 1, 2, 3, 4);
-    Shortform shortform = restored(1L, ShortformStatus.HIDDEN, firstPublishedAt);
+    Shortform shortform = restored(SELLER, ShortformStatus.HIDDEN, firstPublishedAt);
 
     shortform.publish();
 
@@ -148,10 +151,10 @@ class ShortformTest {
   }
 
   private Shortform shortform() {
-    return Shortform.create(1L, "제목", "설명", 15);
+    return Shortform.create(SELLER, "제목", "설명", 15);
   }
 
-  private Shortform restored(Long sellerId, ShortformStatus status, LocalDateTime publishedAt) {
+  private Shortform restored(UUID sellerId, ShortformStatus status, LocalDateTime publishedAt) {
     return Shortform.restore(
         1L,
         "public-id",

@@ -3,6 +3,7 @@ package com.teamon5.livepick.shortform.domain;
 import com.msa.common.core.type.MediaType;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * S3에 올린 미디어 파일의 메타데이터. 파일 자체는 S3에 있고, 여기에는 위치(objectKey)와 확인용 정보만 둔다.
@@ -10,7 +11,7 @@ import java.util.Objects;
  */
 public record ShortformMediaFile(
     Long id,
-    Long uploaderId,
+    UUID uploaderId,
     MediaType mediaType,
     MediaFileStatus status,
     String originalFileName,
@@ -21,7 +22,7 @@ public record ShortformMediaFile(
     LocalDateTime completedAt,
     LocalDateTime createdAt) {
 
-  public boolean isUploadedBy(Long userId) {
+  public boolean isUploadedBy(UUID userId) {
     return Objects.equals(uploaderId, userId);
   }
 

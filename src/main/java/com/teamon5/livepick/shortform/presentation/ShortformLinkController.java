@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "숏폼 연결", description = "숏폼에 붙은 미디어, 태그, 상품, 라이브 클립 조회. "
-    + "Gateway 경유 경로는 /shortform-service/api/shortforms/{shortformId}/links 이다. "
+    + "Gateway 경유 경로도 /api/shortforms/{shortformId}/links 로 같다. "
     + "로그인 없이 조회한다. 없거나 삭제된 숏폼은 404다.")
 @RestController
 @RequestMapping("/api/shortforms/{shortformId}/links")

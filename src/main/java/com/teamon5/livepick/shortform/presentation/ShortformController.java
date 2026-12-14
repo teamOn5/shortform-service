@@ -1,5 +1,6 @@
 package com.teamon5.livepick.shortform.presentation;
 
+import com.teamon5.livepick.shortform.application.ShortformActor;
 import com.teamon5.livepick.shortform.application.ShortformReactionService;
 import com.teamon5.livepick.shortform.application.ShortformService;
 import com.teamon5.livepick.shortform.presentation.dto.CreateShortformRequest;
@@ -24,22 +25,30 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.UUID;
 
 @Tag(name = "숏폼", description = "숏폼 본편과 조회수·좋아요. "
-    + "Gateway 경유 경로는 /shortform-service/api/shortforms 이다. "
+    + "Gateway 경유 경로도 /api/shortforms 로 같다. 등록·수정·발행·숨김은 SELLER 또는 MANAGER만, "
+    + "수정·발행·숨김은 내 숏폼만 할 수 있다(MANAGER는 모두 가능). "
     + "조회수·좋아요 수는 shortform_stats, 좋아요 이력은 shortform_likes(active/canceled)에 저장한다.")
 @RestController
 @RequestMapping("/api/shortforms")
 @RequiredArgsConstructor
 public class ShortformController {
 
+  private static final String USER_ID = "X-User-Id";
+  private static final String USER_ROLE = "X-User-Role";
+
   private final ShortformService shortformService;
   private final ShortformReactionService reactionService;
 
   @PostMapping
   public ResponseEntity<ApiResponse<ShortformResponse>> create(
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더") @RequestHeader(name = USER_ID, required = false) UUID userId,
+      @Parameter(description = "MEMBER, SELLER, MANAGER. Gateway 헤더") @RequestHeader(name = USER_ROLE, required = false) String role,
       @Valid @RequestBody CreateShortformRequest request) {
-    return ApiResponses.created(ShortformResponse.from(shortformService.create(request.toCommand())));
+    ShortformActor actor = new ShortformActor(userId, role);
+    return ApiResponses.created(ShortformResponse.from(shortformService.create(actor, request.toCommand())));
   }
 
   @GetMapping("/{shortformId}")
@@ -50,18 +59,29 @@ public class ShortformController {
   @PatchMapping("/{shortformId}")
   public ResponseEntity<ApiResponse<ShortformResponse>> update(
       @PathVariable Long shortformId,
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더") @RequestHeader(name = USER_ID, required = false) UUID userId,
+      @Parameter(description = "MEMBER, SELLER, MANAGER. Gateway 헤더") @RequestHeader(name = USER_ROLE, required = false) String role,
       @Valid @RequestBody UpdateShortformRequest request) {
-    return ApiResponses.ok(ShortformResponse.from(shortformService.update(shortformId, request.toCommand())));
+    ShortformActor actor = new ShortformActor(userId, role);
+    return ApiResponses.ok(ShortformResponse.from(shortformService.update(actor, shortformId, request.toCommand())));
   }
 
   @PostMapping("/{shortformId}/publish")
-  public ResponseEntity<ApiResponse<ShortformResponse>> publish(@PathVariable Long shortformId) {
-    return ApiResponses.ok(ShortformResponse.from(shortformService.publish(shortformId)));
+  public ResponseEntity<ApiResponse<ShortformResponse>> publish(
+      @PathVariable Long shortformId,
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더") @RequestHeader(name = USER_ID, required = false) UUID userId,
+      @Parameter(description = "MEMBER, SELLER, MANAGER. Gateway 헤더") @RequestHeader(name = USER_ROLE, required = false) String role) {
+    ShortformActor actor = new ShortformActor(userId, role);
+    return ApiResponses.ok(ShortformResponse.from(shortformService.publish(actor, shortformId)));
   }
 
   @PostMapping("/{shortformId}/hide")
-  public ResponseEntity<ApiResponse<ShortformResponse>> hide(@PathVariable Long shortformId) {
-    return ApiResponses.ok(ShortformResponse.from(shortformService.hide(shortformId)));
+  public ResponseEntity<ApiResponse<ShortformResponse>> hide(
+      @PathVariable Long shortformId,
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더") @RequestHeader(name = USER_ID, required = false) UUID userId,
+      @Parameter(description = "MEMBER, SELLER, MANAGER. Gateway 헤더") @RequestHeader(name = USER_ROLE, required = false) String role) {
+    ShortformActor actor = new ShortformActor(userId, role);
+    return ApiResponses.ok(ShortformResponse.from(shortformService.hide(actor, shortformId)));
   }
 
   @Operation(summary = "조회수 1 증가", description = "공개된 숏폼만 가능하다. "
@@ -79,8 +99,8 @@ public class ShortformController {
   @PostMapping("/{shortformId}/likes")
   public ResponseEntity<ApiResponse<LikeStateResponse>> like(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId) {
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더 X-User-Id")
+      @RequestHeader(name = "X-User-Id", required = false) UUID userId) {
     return ApiResponses.ok(new LikeStateResponse(true, reactionService.like(shortformId, userId)));
   }
 
@@ -89,8 +109,8 @@ public class ShortformController {
   @DeleteMapping("/{shortformId}/likes")
   public ResponseEntity<ApiResponse<LikeStateResponse>> unlike(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId) {
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더 X-User-Id")
+      @RequestHeader(name = "X-User-Id", required = false) UUID userId) {
     return ApiResponses.ok(new LikeStateResponse(false, reactionService.unlike(shortformId, userId)));
   }
 }

@@ -29,6 +29,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import java.util.UUID;
 
 /**
  * 외부 API 응답이 팀 공통 형식(ApiResponse: status, code, message, data, errors, timestamp)인지 확인한다.
@@ -37,6 +38,8 @@ import org.springframework.test.web.servlet.MockMvc;
     ShortformController.class, ShortformCommentController.class, ShortformLinkController.class})
 @Import(GlobalExceptionHandler.class)
 class ShortformCommonResponseTest {
+
+  private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-000000000007");
 
   @Autowired
   private MockMvc mockMvc;
@@ -93,7 +96,7 @@ class ShortformCommonResponseTest {
 
   @Test
   void deleteReturnsOkWithoutData() throws Exception {
-    mockMvc.perform(delete("/api/shortforms/1/comments/2").header("X-User-Id", 7))
+    mockMvc.perform(delete("/api/shortforms/1/comments/2").header("X-User-Id", USER))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value(200))
         .andExpect(jsonPath("$.data").doesNotExist());
@@ -112,9 +115,9 @@ class ShortformCommonResponseTest {
 
   @Test
   void commentNotFoundIs404() throws Exception {
-    willThrow(new CommentNotFoundException()).given(commentService).delete(1L, 2L, 7L);
+    willThrow(new CommentNotFoundException()).given(commentService).delete(1L, 2L, USER);
 
-    mockMvc.perform(delete("/api/shortforms/1/comments/2").header("X-User-Id", 7))
+    mockMvc.perform(delete("/api/shortforms/1/comments/2").header("X-User-Id", USER))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("SHORTFORM4041"));
   }
@@ -133,7 +136,7 @@ class ShortformCommonResponseTest {
   @Test
   void blankBodyIsCommonValidationError() throws Exception {
     mockMvc.perform(post("/api/shortforms/1/comments")
-            .header("X-User-Id", 7)
+            .header("X-User-Id", USER)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"body\":\"   \"}"))
         .andExpect(status().isBadRequest())
