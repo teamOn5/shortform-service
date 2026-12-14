@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.msa.common.core.type.MediaType;
+import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.shortform.application.ShortformMediaService;
 import com.teamon5.livepick.shortform.application.ShortformMediaService.UploadTicket;
@@ -23,6 +24,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,6 +35,7 @@ import java.util.UUID;
  */
 @WebMvcTest(controllers = {ShortformMediaController.class, ShortformController.class})
 @Import(GlobalExceptionHandler.class)
+@ImportAutoConfiguration(CommonAuthAutoConfiguration.class)
 class ShortformMediaControllerTest {
 
   private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-000000000007");
@@ -56,7 +59,7 @@ class ShortformMediaControllerTest {
         LocalDateTime.of(2026, 12, 14, 10, 5)));
 
     mockMvc.perform(post("/api/shortforms/media/upload-url")
-            .header("X-User-Id", USER)
+            .header("X-Account-Id", USER)
             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
             .content("{\"fileName\":\"clip.mp4\",\"contentType\":\"video/mp4\",\"fileSize\":1024}"))
         .andExpect(status().isCreated())
@@ -70,7 +73,7 @@ class ShortformMediaControllerTest {
   @Test
   void uploadUrlWithoutFileSizeIsValidationError() throws Exception {
     mockMvc.perform(post("/api/shortforms/media/upload-url")
-            .header("X-User-Id", USER)
+            .header("X-Account-Id", USER)
             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
             .content("{\"fileName\":\"clip.mp4\",\"contentType\":\"video/mp4\"}"))
         .andExpect(status().isBadRequest())
@@ -84,7 +87,7 @@ class ShortformMediaControllerTest {
         1L, USER, MediaType.VIDEO, MediaFileStatus.COMPLETED, "clip.mp4",
         "shortforms/videos/x.mp4", "video/mp4", 1024L, now, now, now));
 
-    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-User-Id", USER))
+    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-Account-Id", USER))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.mediaId").value(1))
         .andExpect(jsonPath("$.data.mediaType").value("video"))
@@ -97,7 +100,7 @@ class ShortformMediaControllerTest {
     given(mediaService.complete(eq(USER), eq(1L)))
         .willThrow(new MediaException(ShortformErrorCode.MEDIA_NOT_UPLOADED));
 
-    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-User-Id", USER))
+    mockMvc.perform(post("/api/shortforms/media/1/complete").header("X-Account-Id", USER))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("SHORTFORM4003"));
   }

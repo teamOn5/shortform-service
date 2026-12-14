@@ -49,6 +49,10 @@ jobs:
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         env:
           SPRING_DATA_MONGODB_URI: ${{ secrets.SPRING_DATA_MONGODB_URI }}
+          INTERNAL_TOKEN_SECRET: ${{ secrets.INTERNAL_TOKEN_SECRET }}
+          COMMON_AUTH_INTERNAL_TOKEN_MODE: ${{ vars.COMMON_AUTH_INTERNAL_TOKEN_MODE || 'LOG' }}
+          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+          AWS_S3_REGION: ${{ secrets.AWS_S3_REGION }}
         run: |
           docker rm -f app-shortform-service 2>$null
           docker compose -f docker-compose.dev.yml down --remove-orphans

@@ -24,6 +24,15 @@ spring:
     mongodb:
       uri: ${SPRING_DATA_MONGODB_URI}
 
+common:
+  auth:
+    internal-token:
+      # Gateway 서명(X-Internal-Token) 검사. 키는 INTERNAL_TOKEN_SECRET 환경변수(게이트웨이와 같은 값).
+      # LOG는 실패해도 경고만 남기고, ENFORCE는 401로 막는다. dev에서 경고가 없는 것을 확인한 뒤 ENFORCE로 바꾼다.
+      mode: ${COMMON_AUTH_INTERNAL_TOKEN_MODE:LOG}
+      # Gateway 통합 Swagger가 서명 없이 문서를 가져가므로 이 서비스의 api-docs 경로를 뺀다.
+      excluded-paths: /actuator/**,/api/shortform/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html,/error
+
 media:
   storage:
     s3:

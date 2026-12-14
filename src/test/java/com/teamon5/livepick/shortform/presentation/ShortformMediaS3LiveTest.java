@@ -72,7 +72,7 @@ class ShortformMediaS3LiveTest {
   void uploadCompleteAndDownloadThroughRealS3() throws Exception {
     // 1. 업로드 URL 발급
     String issued = mockMvc.perform(post("/api/shortforms/media/upload-url")
-            .header("X-User-Id", "00000000-0000-0000-0000-000000000007")
+            .header("X-Account-Id", "00000000-0000-0000-0000-000000000007")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"fileName\":\"live-test.png\",\"contentType\":\"image/png\",\"fileSize\":"
                 + PNG.length + "}"))
@@ -96,7 +96,7 @@ class ShortformMediaS3LiveTest {
 
       // 4. 완료
       String completed = mockMvc.perform(post("/api/shortforms/media/" + mediaId + "/complete")
-              .header("X-User-Id", "00000000-0000-0000-0000-000000000007"))
+              .header("X-Account-Id", "00000000-0000-0000-0000-000000000007"))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.data.status").value("completed"))
           .andExpect(jsonPath("$.data.url").value("/api/shortforms/media/" + mediaId))

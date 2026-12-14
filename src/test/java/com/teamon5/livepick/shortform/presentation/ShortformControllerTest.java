@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.shortform.application.ShortformActor;
 import com.teamon5.livepick.shortform.application.ShortformCommentService;
@@ -16,23 +17,26 @@ import com.teamon5.livepick.shortform.application.ShortformLinkService;
 import com.teamon5.livepick.shortform.application.ShortformReactionService;
 import com.teamon5.livepick.shortform.application.ShortformService;
 import com.teamon5.livepick.shortform.domain.Shortform;
+import com.teamon5.livepick.shortform.domain.exception.LoginRequiredException;
 import com.teamon5.livepick.shortform.domain.exception.ShortformErrorCode;
 import com.teamon5.livepick.shortform.domain.exception.ShortformForbiddenException;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 숏폼 본편과 조회수·좋아요 API의 공통 응답 형식과 Gateway 헤더(X-User-Id UUID, X-User-Role) 처리를 확인한다.
+ * 숏폼 본편과 조회수·좋아요 API의 공통 응답 형식과 Gateway 헤더(X-Account-Id UUID, X-User-Role) 처리를 확인한다.
  */
 @WebMvcTest(controllers = {
     ShortformController.class, ShortformCommentController.class, ShortformLinkController.class})
 @Import(GlobalExceptionHandler.class)
+@ImportAutoConfiguration(CommonAuthAutoConfiguration.class)
 class ShortformControllerTest {
 
   private static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -58,7 +62,7 @@ class ShortformControllerTest {
     given(shortformService.create(eq(SELLER_ACTOR), any())).willReturn(Shortform.create(SELLER, "제목", null, 15));
 
     mockMvc.perform(post("/api/shortforms")
-            .header("X-User-Id", SELLER)
+            .header("X-Account-Id", SELLER)
             .header("X-User-Role", "SELLER")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"title\":\"제목\",\"durationSeconds\":15}"))
@@ -74,7 +78,7 @@ class ShortformControllerTest {
         .willReturn(Shortform.create(SELLER, "새 제목", null, 15));
 
     mockMvc.perform(patch("/api/shortforms/9")
-            .header("X-User-Id", SELLER)
+            .header("X-Account-Id", SELLER)
             .header("X-User-Role", "SELLER")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"title\":\"새 제목\"}"))
@@ -89,7 +93,7 @@ class ShortformControllerTest {
     given(shortformService.publish(SELLER_ACTOR, 9L)).willReturn(published);
 
     mockMvc.perform(post("/api/shortforms/9/publish")
-            .header("X-User-Id", SELLER)
+            .header("X-Account-Id", SELLER)
             .header("X-User-Role", "SELLER"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.status").value("published"));
@@ -100,7 +104,7 @@ class ShortformControllerTest {
     given(shortformService.hide(SELLER_ACTOR, 9L)).willReturn(hidden);
 
     mockMvc.perform(post("/api/shortforms/9/hide")
-            .header("X-User-Id", SELLER)
+            .header("X-Account-Id", SELLER)
             .header("X-User-Role", "SELLER"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.status").value("hidden"));
@@ -112,16 +116,19 @@ class ShortformControllerTest {
         .willThrow(new ShortformForbiddenException(ShortformErrorCode.SHORTFORM_FORBIDDEN));
 
     mockMvc.perform(post("/api/shortforms/9/hide")
-            .header("X-User-Id", SELLER)
+            .header("X-Account-Id", SELLER)
             .header("X-User-Role", "SELLER"))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.code").value("SHORTFORM4033"));
   }
 
   @Test
-  void nonUuidUserIdIs400() throws Exception {
-    mockMvc.perform(post("/api/shortforms/9/likes").header("X-User-Id", "7"))
-        .andExpect(status().isBadRequest());
+  void nonUuidAccountIdIsTreatedAsNotLoggedIn() throws Exception {
+    given(reactionService.like(9L, null)).willThrow(new LoginRequiredException());
+
+    mockMvc.perform(post("/api/shortforms/9/likes").header("X-Account-Id", "7"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("SHORTFORM4010"));
   }
 
   @Test
@@ -129,12 +136,12 @@ class ShortformControllerTest {
     given(reactionService.like(9L, SELLER)).willReturn(4);
     given(reactionService.unlike(9L, SELLER)).willReturn(3);
 
-    mockMvc.perform(post("/api/shortforms/9/likes").header("X-User-Id", SELLER))
+    mockMvc.perform(post("/api/shortforms/9/likes").header("X-Account-Id", SELLER))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.liked").value(true))
         .andExpect(jsonPath("$.data.likeCount").value(4));
 
-    mockMvc.perform(delete("/api/shortforms/9/likes").header("X-User-Id", SELLER))
+    mockMvc.perform(delete("/api/shortforms/9/likes").header("X-Account-Id", SELLER))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.liked").value(false))
         .andExpect(jsonPath("$.data.likeCount").value(3));

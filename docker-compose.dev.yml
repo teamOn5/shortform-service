@@ -27,4 +27,14 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka:8761/eureka/
       - EUREKA_INSTANCE_IP_ADDRESS=192.168.10.141
       - EUREKA_INSTANCE_NON_SECURE_PORT=8088
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:-}
+      - COMMON_AUTH_INTERNAL_TOKEN_MODE=${COMMON_AUTH_INTERNAL_TOKEN_MODE:-LOG}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_REGION=${AWS_S3_REGION:-ap-northeast-2}
+      - AWS_PROFILE=${AWS_PROFILE:-livepick-dev}
+      - MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION=${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:-10m}
+    # S3 presigned URL용 임시 자격 증명. 배포 PC의 ~/.aws(livepick-dev 프로필)를 읽기 전용으로 연결한다(live-service와 같은 방식).
+    volumes:
+      - ${USERPROFILE}/.aws/config:/root/.aws/config:ro
+      - ${USERPROFILE}/.aws/credentials:/root/.aws/credentials:ro
     restart: always
