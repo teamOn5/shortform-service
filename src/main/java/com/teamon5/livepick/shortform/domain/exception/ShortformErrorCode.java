@@ -1,0 +1,49 @@
+package com.teamon5.livepick.shortform.domain.exception;
+
+import com.msa.common.core.error.ErrorCode;
+import com.msa.common.core.error.ErrorCodeValidator;
+import org.springframework.http.HttpStatus;
+
+/**
+ * 숏폼 서비스 에러 코드. 형식은 공통 모듈 규칙(SHORTFORM + HTTP 상태 3자리 + 일련번호)을 따른다.
+ * 사용자 응답에는 message()만 나가고, 예외의 상세 문자열은 로그에만 남는다.
+ */
+public enum ShortformErrorCode implements ErrorCode {
+  INVALID_SHORTFORM(HttpStatus.BAD_REQUEST, "SHORTFORM4000", "숏폼 입력값이 올바르지 않습니다."),
+  ILLEGAL_SHORTFORM_STATE(HttpStatus.BAD_REQUEST, "SHORTFORM4001", "현재 숏폼 상태에서는 할 수 없는 요청입니다."),
+  LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "SHORTFORM4010", "로그인이 필요합니다."),
+  COMMENT_FORBIDDEN(HttpStatus.FORBIDDEN, "SHORTFORM4030", "내 댓글만 삭제할 수 있습니다."),
+  SHORTFORM_NOT_FOUND(HttpStatus.NOT_FOUND, "SHORTFORM4040", "숏폼을 찾을 수 없습니다."),
+  COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "SHORTFORM4041", "댓글을 찾을 수 없습니다."),
+  ALREADY_LIKED(HttpStatus.CONFLICT, "SHORTFORM4090", "이미 좋아요를 눌렀습니다."),
+  NOT_LIKED(HttpStatus.CONFLICT, "SHORTFORM4091", "좋아요를 누르지 않은 숏폼입니다.");
+
+  static {
+    ErrorCodeValidator.validate(values());
+  }
+
+  private final HttpStatus status;
+  private final String code;
+  private final String message;
+
+  ShortformErrorCode(HttpStatus status, String code, String message) {
+    this.status = status;
+    this.code = code;
+    this.message = message;
+  }
+
+  @Override
+  public HttpStatus status() {
+    return status;
+  }
+
+  @Override
+  public String code() {
+    return code;
+  }
+
+  @Override
+  public String message() {
+    return message;
+  }
+}

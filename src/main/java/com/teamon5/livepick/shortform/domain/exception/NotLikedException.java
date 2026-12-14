@@ -1,8 +1,10 @@
 package com.teamon5.livepick.shortform.domain.exception;
 
-public class NotLikedException extends RuntimeException {
+import com.msa.common.core.error.BusinessException;
+
+public class NotLikedException extends BusinessException {
 
   public NotLikedException() {
-    super("좋아요를 누르지 않은 숏폼입니다.");
+    super(ShortformErrorCode.NOT_LIKED);
   }
 }

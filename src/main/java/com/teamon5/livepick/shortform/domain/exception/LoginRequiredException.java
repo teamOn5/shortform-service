@@ -1,8 +1,10 @@
 package com.teamon5.livepick.shortform.domain.exception;
 
-public class LoginRequiredException extends RuntimeException {
+import com.msa.common.core.error.BusinessException;
+
+public class LoginRequiredException extends BusinessException {
 
   public LoginRequiredException() {
-    super("로그인이 필요합니다.");
+    super(ShortformErrorCode.LOGIN_REQUIRED);
   }
 }

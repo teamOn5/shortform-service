@@ -1,8 +1,10 @@
 package com.teamon5.livepick.shortform.domain.exception;
 
-public class CommentForbiddenException extends RuntimeException {
+import com.msa.common.core.error.BusinessException;
+
+public class CommentForbiddenException extends BusinessException {
 
   public CommentForbiddenException() {
-    super("내 댓글만 삭제할 수 있습니다.");
+    super(ShortformErrorCode.COMMENT_FORBIDDEN);
   }
 }

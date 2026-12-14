@@ -10,7 +10,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import com.msa.common.web.response.ApiResponse;
+import com.msa.common.web.response.ApiResponses;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,12 +40,12 @@ public class ShortformCommentController {
       + "page는 0부터이고, page와 size를 곱해도 int 범위를 넘지 않도록 page 상한이 있다. "
       + "size 기본 20, 최대 50.")
   @GetMapping
-  public CommentPageResponse list(
+  public ResponseEntity<ApiResponse<CommentPageResponse>> list(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
       @Parameter(description = "페이지 번호. 0부터") @RequestParam(name = "page", defaultValue = "0") int page,
       @Parameter(description = "페이지 크기. 기본 20, 최대 50")
       @RequestParam(name = "size", defaultValue = "20") int size) {
-    return CommentPageResponse.from(commentService.list(shortformId, page, size));
+    return ApiResponses.ok(CommentPageResponse.from(commentService.list(shortformId, page, size)));
   }
 
   @Operation(summary = "댓글 작성", description = "공개된 숏폼만 작성할 수 있다. "
@@ -52,25 +53,26 @@ public class ShortformCommentController {
       + "X-User-Id가 없거나 0 이하면 401. "
       + "작성되면 comment_count를 1 더한다.")
   @PostMapping
-  public ResponseEntity<CommentResponse> write(
+  public ResponseEntity<ApiResponse<CommentResponse>> write(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
       @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
       @RequestHeader(name = "X-User-Id", required = false) Long userId,
       @Valid @RequestBody CreateCommentRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(CommentResponse.from(commentService.write(shortformId, userId, request.body())));
+    return ApiResponses.created(
+        CommentResponse.from(commentService.write(shortformId, userId, request.body())));
   }
 
   @Operation(summary = "댓글 삭제", description = "본인 댓글만 삭제할 수 있다. 남의 댓글은 403. "
       + "없거나 다른 숏폼의 댓글이거나 이미 deleted면 404. "
-      + "visible 행만 deleted로 바꾸고, 바뀐 행이 1일 때만 comment_count를 1 뺀다.")
+      + "visible 행만 deleted로 바꾸고, 바뀐 행이 1일 때만 comment_count를 1 뺀다. "
+      + "성공하면 200과 data가 null인 공통 응답이다.")
   @DeleteMapping("/{commentId}")
-  public ResponseEntity<Void> delete(
+  public ResponseEntity<ApiResponse<Void>> delete(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
       @Parameter(description = "shortform_comments.id") @PathVariable Long commentId,
       @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
       @RequestHeader(name = "X-User-Id", required = false) Long userId) {
     commentService.delete(shortformId, commentId, userId);
-    return ResponseEntity.noContent().build();
+    return ApiResponses.ok();
   }
 }
