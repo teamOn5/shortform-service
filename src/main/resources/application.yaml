@@ -18,6 +18,16 @@ spring:
     mongodb:
       uri: ${SPRING_DATA_MONGODB_URI}
 
+media:
+  storage:
+    s3:
+      bucket: ${AWS_S3_BUCKET:}
+      region: ${AWS_S3_REGION:ap-northeast-2}
+      # 비워 두면 기본 자격 증명 체인(환경변수, IAM 역할 등)을 쓴다. 로컬에서는 ~/.aws 프로필 이름을 넣는다.
+      profile: ${AWS_PROFILE:}
+      upload-expiration: ${MEDIA_STORAGE_S3_UPLOAD_EXPIRATION:5m}
+      download-expiration: ${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:10m}
+
 eureka:
   client:
     service-url:
