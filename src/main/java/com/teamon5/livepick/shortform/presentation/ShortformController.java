@@ -1,5 +1,6 @@
 package com.teamon5.livepick.shortform.presentation;
 
+import com.teamon5.livepick.shortform.application.ShortformActor;
 import com.teamon5.livepick.shortform.application.ShortformReactionService;
 import com.teamon5.livepick.shortform.application.ShortformService;
 import com.teamon5.livepick.shortform.presentation.dto.CreateShortformRequest;
@@ -12,6 +13,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import org.springframework.http.ResponseEntity;
@@ -21,12 +24,12 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "숏폼", description = "숏폼 본편과 조회수·좋아요. "
-    + "Gateway 경유 경로는 /shortform-service/api/shortforms 이다. "
+    + "Gateway 경유 경로도 /api/shortforms 로 같다. 등록·수정·발행·숨김은 SELLER 또는 MANAGER만, "
+    + "수정·발행·숨김은 내 숏폼만 할 수 있다(MANAGER는 모두 가능). "
     + "조회수·좋아요 수는 shortform_stats, 좋아요 이력은 shortform_likes(active/canceled)에 저장한다.")
 @RestController
 @RequestMapping("/api/shortforms")
@@ -38,8 +41,10 @@ public class ShortformController {
 
   @PostMapping
   public ResponseEntity<ApiResponse<ShortformResponse>> create(
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user,
       @Valid @RequestBody CreateShortformRequest request) {
-    return ApiResponses.created(ShortformResponse.from(shortformService.create(request.toCommand())));
+    ShortformActor actor = CurrentUsers.actor(user);
+    return ApiResponses.created(ShortformResponse.from(shortformService.create(actor, request.toCommand())));
   }
 
   @GetMapping("/{shortformId}")
@@ -50,18 +55,26 @@ public class ShortformController {
   @PatchMapping("/{shortformId}")
   public ResponseEntity<ApiResponse<ShortformResponse>> update(
       @PathVariable Long shortformId,
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user,
       @Valid @RequestBody UpdateShortformRequest request) {
-    return ApiResponses.ok(ShortformResponse.from(shortformService.update(shortformId, request.toCommand())));
+    ShortformActor actor = CurrentUsers.actor(user);
+    return ApiResponses.ok(ShortformResponse.from(shortformService.update(actor, shortformId, request.toCommand())));
   }
 
   @PostMapping("/{shortformId}/publish")
-  public ResponseEntity<ApiResponse<ShortformResponse>> publish(@PathVariable Long shortformId) {
-    return ApiResponses.ok(ShortformResponse.from(shortformService.publish(shortformId)));
+  public ResponseEntity<ApiResponse<ShortformResponse>> publish(
+      @PathVariable Long shortformId,
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user) {
+    ShortformActor actor = CurrentUsers.actor(user);
+    return ApiResponses.ok(ShortformResponse.from(shortformService.publish(actor, shortformId)));
   }
 
   @PostMapping("/{shortformId}/hide")
-  public ResponseEntity<ApiResponse<ShortformResponse>> hide(@PathVariable Long shortformId) {
-    return ApiResponses.ok(ShortformResponse.from(shortformService.hide(shortformId)));
+  public ResponseEntity<ApiResponse<ShortformResponse>> hide(
+      @PathVariable Long shortformId,
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user) {
+    ShortformActor actor = CurrentUsers.actor(user);
+    return ApiResponses.ok(ShortformResponse.from(shortformService.hide(actor, shortformId)));
   }
 
   @Operation(summary = "조회수 1 증가", description = "공개된 숏폼만 가능하다. "
@@ -75,13 +88,12 @@ public class ShortformController {
 
   @Operation(summary = "좋아요", description = "완료 SQL: 회원당 한 행, status는 active 또는 canceled. "
       + "이미 active면 409. 취소 후 다시 누르면 같은 행을 active로 되돌리고 like_count를 1 더한다. "
-      + "Gateway가 넣은 X-User-Id가 없으면 401.")
+      + "Gateway가 넣은 X-Account-Id가 없으면 401.")
   @PostMapping("/{shortformId}/likes")
   public ResponseEntity<ApiResponse<LikeStateResponse>> like(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId) {
-    return ApiResponses.ok(new LikeStateResponse(true, reactionService.like(shortformId, userId)));
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user) {
+    return ApiResponses.ok(new LikeStateResponse(true, reactionService.like(shortformId, CurrentUsers.accountId(user))));
   }
 
   @Operation(summary = "좋아요 취소", description = "active인 좋아요만 취소한다. "
@@ -89,8 +101,7 @@ public class ShortformController {
   @DeleteMapping("/{shortformId}/likes")
   public ResponseEntity<ApiResponse<LikeStateResponse>> unlike(
       @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId) {
-    return ApiResponses.ok(new LikeStateResponse(false, reactionService.unlike(shortformId, userId)));
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user) {
+    return ApiResponses.ok(new LikeStateResponse(false, reactionService.unlike(shortformId, CurrentUsers.accountId(user))));
   }
 }

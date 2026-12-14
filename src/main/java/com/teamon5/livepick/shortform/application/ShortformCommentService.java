@@ -12,6 +12,7 @@ import com.teamon5.livepick.shortform.domain.exception.InvalidShortformException
 import com.teamon5.livepick.shortform.domain.exception.LoginRequiredException;
 import com.teamon5.livepick.shortform.domain.exception.ShortformNotFoundException;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +40,7 @@ public class ShortformCommentService {
     return new CommentPage(pageItems, hasNext);
   }
 
-  public ShortformComment write(Long shortformId, Long userId, String body) {
+  public ShortformComment write(Long shortformId, UUID userId, String body) {
     requireUser(userId);
     requirePublished(shortformId);
     String content = body == null ? "" : body.trim();
@@ -51,7 +52,7 @@ public class ShortformCommentService {
     return saved;
   }
 
-  public void delete(Long shortformId, Long commentId, Long userId) {
+  public void delete(Long shortformId, Long commentId, UUID userId) {
     requireUser(userId);
     requirePublished(shortformId);
     ShortformComment comment = commentRepository.findById(commentId)
@@ -67,8 +68,8 @@ public class ShortformCommentService {
     commentRepository.addCommentCount(shortformId, -1);
   }
 
-  private void requireUser(Long userId) {
-    if (userId == null || userId <= 0) {
+  private void requireUser(UUID userId) {
+    if (userId == null) {
       throw new LoginRequiredException();
     }
   }

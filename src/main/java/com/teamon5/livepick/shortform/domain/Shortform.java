@@ -14,7 +14,7 @@ public final class Shortform {
 
   private Long id;
   private String publicId;
-  private Long sellerId;
+  private UUID sellerId;
   private String title;
   private String description;
   private int durationSeconds;
@@ -27,7 +27,7 @@ public final class Shortform {
   private Shortform(
       Long id,
       String publicId,
-      Long sellerId,
+      UUID sellerId,
       String title,
       String description,
       int durationSeconds,
@@ -50,7 +50,7 @@ public final class Shortform {
   }
 
   public static Shortform create(
-      Long sellerId,
+      UUID sellerId,
       String title,
       String description,
       int durationSeconds) {
@@ -72,7 +72,7 @@ public final class Shortform {
   public static Shortform restore(
       Long id,
       String publicId,
-      Long sellerId,
+      UUID sellerId,
       String title,
       String description,
       int durationSeconds,
@@ -103,6 +103,10 @@ public final class Shortform {
         createdAt,
         updatedAt,
         deletedAt);
+  }
+
+  public boolean isOwnedBy(UUID userId) {
+    return sellerId.equals(userId);
   }
 
   public void changeInfo(String title, String description) {
@@ -146,8 +150,8 @@ public final class Shortform {
     this.updatedAt = LocalDateTime.now();
   }
 
-  private static Long requireSellerId(Long sellerId) {
-    if (sellerId == null || sellerId <= 0) {
+  private static UUID requireSellerId(UUID sellerId) {
+    if (sellerId == null) {
       throw new InvalidShortformException("판매자 아이디는 필수입니다.");
     }
     return sellerId;

@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,8 +24,8 @@ public class ShortformListReadEntity {
   @Column(name = "public_id", nullable = false, columnDefinition = "char(36)")
   private String publicId;
 
-  @Column(name = "seller_id", nullable = false)
-  private Long sellerId;
+  @Column(name = "seller_id", nullable = false, length = 36)
+  private UUID sellerId;
 
   @Column(name = "title", nullable = false, length = 100)
   private String title;

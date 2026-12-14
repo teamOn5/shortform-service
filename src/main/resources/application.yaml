@@ -10,6 +10,12 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    properties:
+      hibernate:
+        type:
+          # 계정 UUID를 다른 서비스와 같이 CHAR(36) 문자열로 저장한다.
+          preferred_uuid_jdbc_type: CHAR
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST}
@@ -17,6 +23,25 @@ spring:
       password: ${SPRING_DATA_REDIS_PASSWORD}
     mongodb:
       uri: ${SPRING_DATA_MONGODB_URI}
+
+common:
+  auth:
+    internal-token:
+      # Gateway 서명(X-Internal-Token) 검사. 키는 INTERNAL_TOKEN_SECRET 환경변수(게이트웨이와 같은 값).
+      # LOG는 실패해도 경고만 남기고, ENFORCE는 401로 막는다. dev에서 경고가 없는 것을 확인한 뒤 ENFORCE로 바꾼다.
+      mode: ${COMMON_AUTH_INTERNAL_TOKEN_MODE:LOG}
+      # Gateway 통합 Swagger가 서명 없이 문서를 가져가므로 이 서비스의 api-docs 경로를 뺀다.
+      excluded-paths: /actuator/**,/api/shortform/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html,/error
+
+media:
+  storage:
+    s3:
+      bucket: ${AWS_S3_BUCKET:}
+      region: ${AWS_S3_REGION:ap-northeast-2}
+      # 비워 두면 기본 자격 증명 체인(환경변수, IAM 역할 등)을 쓴다. 로컬에서는 ~/.aws 프로필 이름을 넣는다.
+      profile: ${AWS_PROFILE:}
+      upload-expiration: ${MEDIA_STORAGE_S3_UPLOAD_EXPIRATION:5m}
+      download-expiration: ${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:10m}
 
 eureka:
   client:

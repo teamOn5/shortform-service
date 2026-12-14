@@ -44,6 +44,11 @@ dependencies {
     // 팀 공통 응답(ApiResponse)·예외(BusinessException). shop·live-service와 같은 버전
     implementation 'com.teamon5:common-core:0.2.1'
     implementation 'com.teamon5:common-web:0.1.0'
+    implementation 'com.teamon5:common-auth:0.3.1'
+    // 미디어 presigned URL 발급. live-service와 같은 버전. sts는 역할 위임 프로필을 쓸 때 필요하다.
+    implementation platform('software.amazon.awssdk:bom:2.31.77')
+    implementation 'software.amazon.awssdk:s3'
+    implementation 'software.amazon.awssdk:sts'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

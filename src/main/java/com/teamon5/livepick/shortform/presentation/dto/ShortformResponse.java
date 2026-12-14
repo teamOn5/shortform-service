@@ -2,11 +2,12 @@ package com.teamon5.livepick.shortform.presentation.dto;
 
 import com.teamon5.livepick.shortform.domain.Shortform;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record ShortformResponse(
     Long id,
     String publicId,
-    Long sellerId,
+    UUID sellerId,
     String title,
     String description,
     int durationSeconds,

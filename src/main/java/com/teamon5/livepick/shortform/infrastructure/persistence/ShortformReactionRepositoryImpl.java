@@ -3,6 +3,7 @@ package com.teamon5.livepick.shortform.infrastructure.persistence;
 import com.teamon5.livepick.shortform.domain.ShortformReactionRepository;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -39,18 +40,18 @@ public class ShortformReactionRepositoryImpl implements ShortformReactionReposit
   }
 
   @Override
-  public Optional<Boolean> findLikeActive(Long userId, Long shortformId) {
+  public Optional<Boolean> findLikeActive(UUID userId, Long shortformId) {
     return likeJpaRepository.findById(new ShortformLikeId(userId, shortformId))
         .map(ShortformLikeEntity::isActive);
   }
 
   @Override
-  public void saveFirstLike(Long userId, Long shortformId) {
+  public void saveFirstLike(UUID userId, Long shortformId) {
     likeJpaRepository.saveAndFlush(ShortformLikeEntity.create(userId, shortformId));
   }
 
   @Override
-  public boolean reactivateLike(Long userId, Long shortformId) {
+  public boolean reactivateLike(UUID userId, Long shortformId) {
     return likeJpaRepository.changeStatus(
         new ShortformLikeId(userId, shortformId),
         ShortformLikeStatus.CANCELED,
@@ -59,7 +60,7 @@ public class ShortformReactionRepositoryImpl implements ShortformReactionReposit
   }
 
   @Override
-  public boolean cancelLike(Long userId, Long shortformId) {
+  public boolean cancelLike(UUID userId, Long shortformId) {
     return likeJpaRepository.changeStatus(
         new ShortformLikeId(userId, shortformId),
         ShortformLikeStatus.ACTIVE,

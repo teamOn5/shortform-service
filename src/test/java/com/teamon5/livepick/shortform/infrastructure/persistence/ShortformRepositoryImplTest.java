@@ -17,12 +17,15 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.TestPropertySource;
+import java.util.UUID;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(ShortformRepositoryImpl.class)
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 class ShortformRepositoryImplTest {
+
+  private static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000007");
 
   @Autowired
   private ShortformRepository shortformRepository;
@@ -36,7 +39,7 @@ class ShortformRepositoryImplTest {
     Shortform created = Shortform.restore(
         null,
         "11111111-1111-1111-1111-111111111111",
-        7L,
+        SELLER,
         "제목",
         "설명",
         15,
@@ -51,7 +54,7 @@ class ShortformRepositoryImplTest {
 
     assertNotNull(found.getId());
     assertEquals("11111111-1111-1111-1111-111111111111", found.getPublicId());
-    assertEquals(7L, found.getSellerId());
+    assertEquals(SELLER, found.getSellerId());
     assertEquals("제목", found.getTitle());
     assertEquals("설명", found.getDescription());
     assertEquals(15, found.getDurationSeconds());
@@ -61,7 +64,7 @@ class ShortformRepositoryImplTest {
 
   @Test
   void saveUpdatesChangedFieldsAndKeepsPublicIdAndCreatedAt() {
-    Shortform saved = shortformRepository.save(Shortform.create(7L, "제목", "설명", 15));
+    Shortform saved = shortformRepository.save(Shortform.create(SELLER, "제목", "설명", 15));
     String publicId = saved.getPublicId();
     LocalDateTime createdAt = saved.getCreatedAt();
 
@@ -79,7 +82,7 @@ class ShortformRepositoryImplTest {
 
   @Test
   void statusIsStoredAsDatabaseStringAndReadBackAsSameEnum() {
-    Shortform saved = shortformRepository.save(Shortform.create(7L, "제목", "설명", 15));
+    Shortform saved = shortformRepository.save(Shortform.create(SELLER, "제목", "설명", 15));
     saved.publish();
     shortformRepository.save(saved);
     entityManager.flush();
@@ -102,7 +105,7 @@ class ShortformRepositoryImplTest {
     Shortform missing = Shortform.restore(
         999L,
         "22222222-2222-2222-2222-222222222222",
-        7L,
+        SELLER,
         "제목",
         null,
         15,
@@ -117,12 +120,12 @@ class ShortformRepositoryImplTest {
 
   @Test
   void saveRejectsDuplicatePublicId() {
-    Shortform first = shortformRepository.save(Shortform.create(7L, "제목", "설명", 15));
+    Shortform first = shortformRepository.save(Shortform.create(SELLER, "제목", "설명", 15));
     LocalDateTime now = LocalDateTime.of(2026, 12, 10, 9, 0);
     Shortform duplicate = Shortform.restore(
         null,
         first.getPublicId(),
-        7L,
+        SELLER,
         "다른 제목",
         null,
         15,
