@@ -10,6 +10,12 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    properties:
+      hibernate:
+        type:
+          # 계정 UUID를 다른 서비스와 같이 CHAR(36) 문자열로 저장한다.
+          preferred_uuid_jdbc_type: CHAR
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST}

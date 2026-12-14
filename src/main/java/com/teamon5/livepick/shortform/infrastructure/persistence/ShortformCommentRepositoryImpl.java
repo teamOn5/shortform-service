@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -18,7 +19,7 @@ public class ShortformCommentRepositoryImpl implements ShortformCommentRepositor
   private final EntityManager entityManager;
 
   @Override
-  public ShortformComment save(Long shortformId, Long userId, String body) {
+  public ShortformComment save(Long shortformId, UUID userId, String body) {
     ShortformCommentEntity saved = commentJpaRepository.saveAndFlush(
         ShortformCommentEntity.create(shortformId, userId, body));
     return toDomain(saved);
@@ -46,7 +47,7 @@ public class ShortformCommentRepositoryImpl implements ShortformCommentRepositor
   }
 
   @Override
-  public boolean markDeleted(Long commentId, Long shortformId, Long userId) {
+  public boolean markDeleted(Long commentId, Long shortformId, UUID userId) {
     return commentJpaRepository.markDeleted(commentId, shortformId, userId, LocalDateTime.now()) == 1;
   }
 

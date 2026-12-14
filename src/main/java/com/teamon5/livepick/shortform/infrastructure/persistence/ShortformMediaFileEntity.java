@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,8 +31,8 @@ public class ShortformMediaFileEntity {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(name = "uploader_id", nullable = false)
-  private Long uploaderId;
+  @Column(name = "uploader_id", nullable = false, length = 36)
+  private UUID uploaderId;
 
   @Column(name = "media_type", nullable = false, length = 16)
   private String mediaType;
@@ -64,7 +65,7 @@ public class ShortformMediaFileEntity {
   private LocalDateTime updatedAt;
 
   public static ShortformMediaFileEntity pending(
-      Long uploaderId,
+      UUID uploaderId,
       String mediaType,
       String originalFileName,
       String objectKey,

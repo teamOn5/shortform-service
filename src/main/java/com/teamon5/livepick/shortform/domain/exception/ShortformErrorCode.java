@@ -17,6 +17,8 @@ public enum ShortformErrorCode implements ErrorCode {
   LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "SHORTFORM4010", "로그인이 필요합니다."),
   COMMENT_FORBIDDEN(HttpStatus.FORBIDDEN, "SHORTFORM4030", "내 댓글만 삭제할 수 있습니다."),
   MEDIA_FORBIDDEN(HttpStatus.FORBIDDEN, "SHORTFORM4031", "내가 요청한 업로드만 완료할 수 있습니다."),
+  SELLER_REQUIRED(HttpStatus.FORBIDDEN, "SHORTFORM4032", "판매자만 숏폼을 등록하거나 변경할 수 있습니다."),
+  SHORTFORM_FORBIDDEN(HttpStatus.FORBIDDEN, "SHORTFORM4033", "내 숏폼만 변경할 수 있습니다."),
   SHORTFORM_NOT_FOUND(HttpStatus.NOT_FOUND, "SHORTFORM4040", "숏폼을 찾을 수 없습니다."),
   COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "SHORTFORM4041", "댓글을 찾을 수 없습니다."),
   MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND, "SHORTFORM4042", "미디어를 찾을 수 없습니다."),

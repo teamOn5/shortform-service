@@ -3,12 +3,13 @@ package com.teamon5.livepick.shortform.domain;
 import com.msa.common.core.type.MediaType;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface ShortformMediaFileRepository {
 
   /** 업로드 URL을 발급할 때 pending 상태로 저장한다. */
   ShortformMediaFile savePending(
-      Long uploaderId,
+      UUID uploaderId,
       MediaType mediaType,
       String originalFileName,
       String objectKey,

@@ -26,9 +26,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
 class ShortformCommentServiceTest {
+
+  private static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+  private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-000000000003");
+  private static final UUID OTHER_USER = UUID.fromString("00000000-0000-0000-0000-000000000008");
 
   @Mock
   private ShortformRepository shortformRepository;
@@ -46,9 +51,9 @@ class ShortformCommentServiceTest {
   @Test
   void writeSavesVisibleCommentAndIncreasesCount() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
-    when(commentRepository.save(9L, 3L, "조명 예뻐요")).thenReturn(comment(1L, 3L, "조명 예뻐요", true));
+    when(commentRepository.save(9L, USER, "조명 예뻐요")).thenReturn(comment(1L, USER, "조명 예뻐요", true));
 
-    ShortformComment saved = service.write(9L, 3L, "  조명 예뻐요  ");
+    ShortformComment saved = service.write(9L, USER, "  조명 예뻐요  ");
 
     assertEquals("조명 예뻐요", saved.body());
     verify(commentRepository).addCommentCount(9L, 1);
@@ -62,28 +67,28 @@ class ShortformCommentServiceTest {
 
   @Test
   void unpublishedShortformRejectsWrite() {
-    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(1L, "제목", null, 12)));
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(SELLER, "제목", null, 12)));
 
-    assertThrows(IllegalShortformStateException.class, () -> service.write(9L, 3L, "안녕"));
+    assertThrows(IllegalShortformStateException.class, () -> service.write(9L, USER, "안녕"));
     verify(commentRepository, never()).addCommentCount(9L, 1);
   }
 
   @Test
   void deleteRejectsAnotherUsersComment() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
-    when(commentRepository.findById(4L)).thenReturn(Optional.of(comment(4L, 3L, "내 댓글", true)));
+    when(commentRepository.findById(4L)).thenReturn(Optional.of(comment(4L, USER, "내 댓글", true)));
 
-    assertThrows(CommentForbiddenException.class, () -> service.delete(9L, 4L, 8L));
+    assertThrows(CommentForbiddenException.class, () -> service.delete(9L, 4L, OTHER_USER));
     verify(commentRepository, never()).addCommentCount(9L, -1);
   }
 
   @Test
   void deleteDecreasesCountWhenVisibleCommentIsRemoved() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
-    when(commentRepository.findById(4L)).thenReturn(Optional.of(comment(4L, 3L, "내 댓글", true)));
-    when(commentRepository.markDeleted(4L, 9L, 3L)).thenReturn(true);
+    when(commentRepository.findById(4L)).thenReturn(Optional.of(comment(4L, USER, "내 댓글", true)));
+    when(commentRepository.markDeleted(4L, 9L, USER)).thenReturn(true);
 
-    service.delete(9L, 4L, 3L);
+    service.delete(9L, 4L, USER);
 
     verify(commentRepository).addCommentCount(9L, -1);
   }
@@ -91,30 +96,30 @@ class ShortformCommentServiceTest {
   @Test
   void deleteRejectsCommentOnAnotherShortform() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
-    when(commentRepository.findById(4L)).thenReturn(Optional.of(commentOn(4L, 8L, 3L, "다른 숏폼", true)));
+    when(commentRepository.findById(4L)).thenReturn(Optional.of(commentOn(4L, 8L, USER, "다른 숏폼", true)));
 
-    assertThrows(CommentNotFoundException.class, () -> service.delete(9L, 4L, 3L));
-    verify(commentRepository, never()).markDeleted(4L, 9L, 3L);
+    assertThrows(CommentNotFoundException.class, () -> service.delete(9L, 4L, USER));
+    verify(commentRepository, never()).markDeleted(4L, 9L, USER);
     verify(commentRepository, never()).addCommentCount(9L, -1);
   }
 
   @Test
   void deleteRejectsAlreadyDeletedComment() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
-    when(commentRepository.findById(4L)).thenReturn(Optional.of(comment(4L, 3L, "지운 댓글", false)));
+    when(commentRepository.findById(4L)).thenReturn(Optional.of(comment(4L, USER, "지운 댓글", false)));
 
-    assertThrows(CommentNotFoundException.class, () -> service.delete(9L, 4L, 3L));
-    verify(commentRepository, never()).markDeleted(4L, 9L, 3L);
+    assertThrows(CommentNotFoundException.class, () -> service.delete(9L, 4L, USER));
+    verify(commentRepository, never()).markDeleted(4L, 9L, USER);
   }
 
   @Test
   void writeRejectsEmptyBlankAndTooLongBody() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
 
-    assertThrows(InvalidShortformException.class, () -> service.write(9L, 3L, ""));
-    assertThrows(InvalidShortformException.class, () -> service.write(9L, 3L, "   "));
+    assertThrows(InvalidShortformException.class, () -> service.write(9L, USER, ""));
+    assertThrows(InvalidShortformException.class, () -> service.write(9L, USER, "   "));
     assertThrows(InvalidShortformException.class,
-        () -> service.write(9L, 3L, "가".repeat(ShortformComment.MAX_BODY_LENGTH + 1)));
+        () -> service.write(9L, USER, "가".repeat(ShortformComment.MAX_BODY_LENGTH + 1)));
     verify(commentRepository, never()).save(any(), any(), any());
   }
 
@@ -122,7 +127,7 @@ class ShortformCommentServiceTest {
   void listReturnsTheVisiblePageFromTheRepository() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
     when(commentRepository.findVisible(9L, 0, 20)).thenReturn(List.of(
-        comment(2L, 3L, "보여요", true)));
+        comment(2L, USER, "보여요", true)));
 
     ShortformCommentService.CommentPage page = service.list(9L, 0, 20);
 
@@ -145,8 +150,8 @@ class ShortformCommentServiceTest {
   void listHasNextWhenOneExtraVisibleCommentExists() {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(published()));
     when(commentRepository.findVisible(9L, 0, 1)).thenReturn(List.of(
-        comment(2L, 3L, "최신", true),
-        comment(1L, 3L, "이전", true)));
+        comment(2L, USER, "최신", true),
+        comment(1L, USER, "이전", true)));
 
     ShortformCommentService.CommentPage page = service.list(9L, 0, 1);
 
@@ -155,16 +160,16 @@ class ShortformCommentServiceTest {
   }
 
   private Shortform published() {
-    Shortform shortform = Shortform.create(1L, "제목", null, 12);
+    Shortform shortform = Shortform.create(SELLER, "제목", null, 12);
     shortform.publish();
     return shortform;
   }
 
-  private ShortformComment comment(Long id, Long userId, String body, boolean visible) {
+  private ShortformComment comment(Long id, UUID userId, String body, boolean visible) {
     return commentOn(id, 9L, userId, body, visible);
   }
 
-  private ShortformComment commentOn(Long id, Long shortformId, Long userId, String body, boolean visible) {
+  private ShortformComment commentOn(Long id, Long shortformId, UUID userId, String body, boolean visible) {
     return new ShortformComment(id, shortformId, userId, body, visible, LocalDateTime.of(2026, 12, 10, 9, 0));
   }
 }

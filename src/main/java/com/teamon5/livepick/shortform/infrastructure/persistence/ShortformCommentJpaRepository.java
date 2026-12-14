@@ -1,6 +1,7 @@
 package com.teamon5.livepick.shortform.infrastructure.persistence;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +21,6 @@ interface ShortformCommentJpaRepository extends JpaRepository<ShortformCommentEn
   int markDeleted(
       @Param("commentId") Long commentId,
       @Param("shortformId") Long shortformId,
-      @Param("userId") Long userId,
+      @Param("userId") UUID userId,
       @Param("now") LocalDateTime now);
 }

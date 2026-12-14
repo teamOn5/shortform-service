@@ -2,10 +2,11 @@ package com.teamon5.livepick.shortform.domain;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface ShortformCommentRepository {
 
-  ShortformComment save(Long shortformId, Long userId, String body);
+  ShortformComment save(Long shortformId, UUID userId, String body);
 
   Optional<ShortformComment> findById(Long commentId);
 
@@ -15,7 +16,7 @@ public interface ShortformCommentRepository {
   List<ShortformComment> findVisible(Long shortformId, int page, int size);
 
   /** status가 visible인 행만 deleted로 바꾼다. 바뀐 행이 1이면 true. */
-  boolean markDeleted(Long commentId, Long shortformId, Long userId);
+  boolean markDeleted(Long commentId, Long shortformId, UUID userId);
 
   void addCommentCount(Long shortformId, int delta);
 }

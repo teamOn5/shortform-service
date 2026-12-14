@@ -1,11 +1,12 @@
 package com.teamon5.livepick.shortform.domain;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record ShortformComment(
     Long id,
     Long shortformId,
-    Long userId,
+    UUID userId,
     String body,
     boolean visible,
     LocalDateTime createdAt) {

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -39,8 +40,8 @@ public class ShortformMediaController {
       + "X-User-Id가 없거나 0 이하면 401.")
   @PostMapping("/upload-url")
   public ResponseEntity<ApiResponse<MediaUploadUrlResponse>> issueUploadUrl(
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId,
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더 X-User-Id")
+      @RequestHeader(name = "X-User-Id", required = false) UUID userId,
       @Valid @RequestBody MediaUploadUrlRequest request) {
     return ApiResponses.created(MediaUploadUrlResponse.from(mediaService.issueUploadUrl(
         userId, request.fileName(), request.contentType(), request.fileSize())));
@@ -51,8 +52,8 @@ public class ShortformMediaController {
   @PostMapping("/{mediaId}/complete")
   public ResponseEntity<ApiResponse<MediaResponse>> complete(
       @Parameter(description = "shortform_media_files.id") @PathVariable Long mediaId,
-      @Parameter(description = "로그인 회원 id. Gateway 헤더 X-User-Id")
-      @RequestHeader(name = "X-User-Id", required = false) Long userId) {
+      @Parameter(description = "로그인 계정 UUID. Gateway 헤더 X-User-Id")
+      @RequestHeader(name = "X-User-Id", required = false) UUID userId) {
     return ApiResponses.ok(MediaResponse.from(mediaService.complete(userId, mediaId)));
   }
 
