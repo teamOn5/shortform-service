@@ -103,8 +103,11 @@ class ShortformMediaS3LiveTest {
           .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
       assertFalse(completed.contains("amazonaws.com"), "응답에 S3 주소가 나가면 안 된다");
 
-      // 5. 조회: 서버 주소가 S3 presigned GET으로 리다이렉트하고, 그 주소로 같은 파일이 내려온다
-      String location = mockMvc.perform(get("/api/shortforms/media/" + mediaId))
+      // 5. 조회: 아직 숏폼에 연결 전이라 올린 사람만 받는다. 다른 사람은 404.
+      mockMvc.perform(get("/api/shortforms/media/" + mediaId))
+          .andExpect(status().isNotFound());
+      String location = mockMvc.perform(get("/api/shortforms/media/" + mediaId)
+              .header("X-Account-Id", "00000000-0000-0000-0000-000000000007"))
           .andExpect(status().isFound())
           .andReturn().getResponse().getHeader("Location");
       HttpResponse<byte[]> download = http.send(

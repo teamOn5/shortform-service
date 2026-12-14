@@ -109,6 +109,10 @@ public final class Shortform {
     return sellerId.equals(userId);
   }
 
+  public boolean isPublished() {
+    return status == ShortformStatus.PUBLISHED;
+  }
+
   public void changeInfo(String title, String description) {
     ensureNotDeleted();
     String changedTitle = requireTitle(title);

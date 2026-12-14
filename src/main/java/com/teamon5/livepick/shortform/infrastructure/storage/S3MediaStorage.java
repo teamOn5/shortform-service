@@ -82,6 +82,21 @@ public class S3MediaStorage implements MediaStorage {
   }
 
   @Override
+  public byte[] readHead(String key, int length) {
+    try {
+      return mediaS3Client.getObjectAsBytes(GetObjectRequest.builder()
+          .bucket(bucket())
+          .key(key)
+          .range("bytes=0-" + (length - 1))
+          .build()).asByteArray();
+    } catch (NoSuchKeyException e) {
+      return new byte[0];
+    } catch (SdkException e) {
+      throw new MediaException(ShortformErrorCode.MEDIA_STORAGE_FAILED, e);
+    }
+  }
+
+  @Override
   public Duration uploadExpiration() {
     return properties.uploadExpiration();
   }

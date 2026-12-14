@@ -56,12 +56,14 @@ public class ShortformMediaController {
   }
 
   @Operation(summary = "미디어 조회", description = "completed 파일만 잠깐 유효한 S3 주소로 302 리다이렉트한다. "
-      + "img, video 태그의 src에 이 주소를 그대로 쓴다. 없거나 업로드가 끝나지 않았으면 404.")
+      + "img, video 태그의 src에 이 주소를 그대로 쓴다. 없거나 업로드가 끝나지 않았으면 404. "
+      + "공개된 숏폼에 연결된 파일은 누구나, 그 밖의 파일은 올린 사람과 MANAGER만 받는다(아니면 404).")
   @GetMapping("/{mediaId}")
   public ResponseEntity<Void> download(
-      @Parameter(description = "shortform_media_files.id") @PathVariable Long mediaId) {
+      @Parameter(description = "shortform_media_files.id") @PathVariable Long mediaId,
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user) {
     return ResponseEntity.status(HttpStatus.FOUND)
-        .location(URI.create(mediaService.downloadUrl(mediaId)))
+        .location(URI.create(mediaService.downloadUrl(CurrentUsers.actor(user), mediaId)))
         .cacheControl(CacheControl.noStore())
         .build();
   }

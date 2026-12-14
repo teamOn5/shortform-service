@@ -4,6 +4,7 @@ import com.msa.common.core.type.MediaType;
 import com.teamon5.livepick.shortform.domain.MediaFileStatus;
 import com.teamon5.livepick.shortform.domain.ShortformMediaFile;
 import com.teamon5.livepick.shortform.domain.ShortformMediaFileRepository;
+import com.teamon5.livepick.shortform.domain.ShortformStatus;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
@@ -16,6 +17,12 @@ import org.springframework.stereotype.Repository;
 public class ShortformMediaFileRepositoryImpl implements ShortformMediaFileRepository {
 
   private final ShortformMediaFileJpaRepository jpaRepository;
+  private final ShortformMediaJpaRepository linkJpaRepository;
+
+  @Override
+  public boolean isLinkedToPublishedShortform(Long mediaId) {
+    return linkJpaRepository.existsLinkedShortform(mediaId, ShortformStatus.PUBLISHED);
+  }
 
   @Override
   public ShortformMediaFile savePending(
