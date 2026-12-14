@@ -3,6 +3,7 @@ package com.teamon5.livepick.shortform.application;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,6 +28,9 @@ import java.util.UUID;
 class ShortformLinkServiceTest {
 
   private static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+  private static final UUID OTHER = UUID.fromString("00000000-0000-0000-0000-000000000002");
+  private static final ShortformActor OWNER = new ShortformActor(SELLER, "SELLER");
+  private static final ShortformActor ANONYMOUS = new ShortformActor(null, null);
 
   @Mock
   private ShortformRepository shortformRepository;
@@ -51,7 +55,7 @@ class ShortformLinkServiceTest {
         new ShortformLinks.LiveClip(5L, 1, 9));
     when(linkRepository.findByShortformId(9L)).thenReturn(links);
 
-    ShortformLinks found = service.get(9L);
+    ShortformLinks found = service.get(OWNER, 9L);
 
     assertEquals(3L, found.media().get(0).mediaId());
     assertEquals(8L, found.tags().get(0).tagId());
@@ -64,7 +68,7 @@ class ShortformLinkServiceTest {
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(SELLER, "제목", null, 12)));
     when(linkRepository.findByShortformId(9L)).thenReturn(new ShortformLinks(List.of(), List.of(), List.of(), null));
 
-    assertNull(service.get(9L).liveClip());
+    assertNull(service.get(OWNER, 9L).liveClip());
   }
 
   @Test
@@ -83,7 +87,34 @@ class ShortformLinkServiceTest {
         LocalDateTime.of(2026, 12, 11, 10, 0));
     when(shortformRepository.findById(9L)).thenReturn(Optional.of(deleted));
 
-    assertThrows(ShortformNotFoundException.class, () -> service.get(9L));
+    assertThrows(ShortformNotFoundException.class, () -> service.get(OWNER, 9L));
     verify(linkRepository, never()).findByShortformId(9L);
+  }
+
+  @Test
+  void unpublishedLinksAreHiddenFromOthers() {
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(Shortform.create(SELLER, "제목", null, 12)));
+
+    assertThrows(ShortformNotFoundException.class, () -> service.get(ANONYMOUS, 9L));
+    assertThrows(ShortformNotFoundException.class,
+        () -> service.get(new ShortformActor(OTHER, "SELLER"), 9L));
+    verify(linkRepository, never()).findByShortformId(9L);
+  }
+
+  @Test
+  void hiddenLinksAreVisibleToManagerAndPublishedToEveryone() {
+    Shortform hidden = Shortform.create(SELLER, "제목", null, 12);
+    hidden.publish();
+    hidden.hide();
+    Shortform published = Shortform.create(SELLER, "제목", null, 12);
+    published.publish();
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(hidden));
+    when(shortformRepository.findById(10L)).thenReturn(Optional.of(published));
+    when(linkRepository.findByShortformId(anyLong()))
+        .thenReturn(new ShortformLinks(List.of(), List.of(), List.of(), null));
+
+    assertThrows(ShortformNotFoundException.class, () -> service.get(ANONYMOUS, 9L));
+    assertNull(service.get(new ShortformActor(OTHER, "MANAGER"), 9L).liveClip());
+    assertNull(service.get(ANONYMOUS, 10L).liveClip());
   }
 }

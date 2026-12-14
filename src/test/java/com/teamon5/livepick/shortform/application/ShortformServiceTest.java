@@ -16,6 +16,7 @@ import com.teamon5.livepick.shortform.domain.ShortformRepository;
 import com.teamon5.livepick.shortform.domain.ShortformStatus;
 import com.teamon5.livepick.shortform.domain.exception.LoginRequiredException;
 import com.teamon5.livepick.shortform.domain.exception.ShortformErrorCode;
+import com.teamon5.livepick.shortform.domain.exception.ShortformNotFoundException;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -95,6 +96,26 @@ class ShortformServiceTest {
     Shortform hidden = service.hide(new ShortformActor(OTHER, "MANAGER"), 9L);
 
     assertEquals(ShortformStatus.HIDDEN, hidden.getStatus());
+  }
+
+  @Test
+  void unpublishedShortformIsOnlyVisibleToOwnerAndManager() {
+    Shortform draft = Shortform.create(OWNER, "제목", null, 15);
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(draft));
+
+    assertThrows(ShortformNotFoundException.class, () -> service.get(new ShortformActor(null, null), 9L));
+    assertThrows(ShortformNotFoundException.class, () -> service.get(new ShortformActor(OTHER, "SELLER"), 9L));
+    assertEquals(draft, service.get(new ShortformActor(OWNER, "SELLER"), 9L));
+    assertEquals(draft, service.get(new ShortformActor(OTHER, "MANAGER"), 9L));
+  }
+
+  @Test
+  void publishedShortformIsVisibleToEveryone() {
+    Shortform published = Shortform.create(OWNER, "제목", null, 15);
+    published.publish();
+    when(shortformRepository.findById(9L)).thenReturn(Optional.of(published));
+
+    assertEquals(published, service.get(new ShortformActor(null, null), 9L));
   }
 
   private static void assertForbidden(org.junit.jupiter.api.function.Executable call) {

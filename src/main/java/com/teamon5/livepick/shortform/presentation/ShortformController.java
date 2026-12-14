@@ -48,8 +48,10 @@ public class ShortformController {
   }
 
   @GetMapping("/{shortformId}")
-  public ResponseEntity<ApiResponse<ShortformResponse>> get(@PathVariable Long shortformId) {
-    return ApiResponses.ok(ShortformResponse.from(shortformService.get(shortformId)));
+  public ResponseEntity<ApiResponse<ShortformResponse>> get(
+      @PathVariable Long shortformId,
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user) {
+    return ApiResponses.ok(ShortformResponse.from(shortformService.get(CurrentUsers.actor(user), shortformId)));
   }
 
   @PatchMapping("/{shortformId}")

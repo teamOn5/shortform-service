@@ -32,9 +32,14 @@ public class ShortformService {
     return saved;
   }
 
+  /** 볼 수 없는 숏폼은 있다는 것도 알리지 않도록 404로 답한다. */
   @Transactional(readOnly = true)
-  public Shortform get(Long shortformId) {
-    return find(shortformId);
+  public Shortform get(ShortformActor actor, Long shortformId) {
+    Shortform shortform = find(shortformId);
+    if (!actor.canView(shortform)) {
+      throw new ShortformNotFoundException(shortformId);
+    }
+    return shortform;
   }
 
   public Shortform update(ShortformActor actor, Long shortformId, UpdateShortformCommand command) {

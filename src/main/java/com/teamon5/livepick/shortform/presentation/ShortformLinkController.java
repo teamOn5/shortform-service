@@ -1,5 +1,7 @@
 package com.teamon5.livepick.shortform.presentation;
 
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.shortform.application.ShortformLinkService;
@@ -25,10 +27,11 @@ public class ShortformLinkController {
   private final ShortformLinkService linkService;
 
   @Operation(summary = "연결 정보 조회", description = "영상·썸네일, 태그, 판매 상품, 라이브 클립을 함께 돌려준다. "
-      + "클립이 없으면 liveClip은 null이다. 공개 전 숏폼도 조회할 수 있다.")
+      + "클립이 없으면 liveClip은 null이다. 공개 전이거나 숨긴 숏폼은 등록한 판매자와 MANAGER만 조회하고, 그 밖에는 404.")
   @GetMapping
   public ResponseEntity<ApiResponse<ShortformLinksResponse>> get(
-      @Parameter(description = "shortforms.id") @PathVariable Long shortformId) {
-    return ApiResponses.ok(ShortformLinksResponse.from(linkService.get(shortformId)));
+      @Parameter(description = "shortforms.id") @PathVariable Long shortformId,
+      @Parameter(hidden = true) @CurrentUser(required = false) AuthUser user) {
+    return ApiResponses.ok(ShortformLinksResponse.from(linkService.get(CurrentUsers.actor(user), shortformId)));
   }
 }

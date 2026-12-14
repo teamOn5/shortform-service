@@ -83,17 +83,34 @@ public class ShortformMediaService {
           "expected=" + media.contentType() + "/" + media.fileSize()
               + ", actual=" + stored.contentType() + "/" + stored.size());
     }
+    // Content-Type은 업로드한 쪽이 정하는 값이라, 파일 앞부분으로 실제 형식인지 한 번 더 본다.
+    byte[] head = mediaStorage.readHead(media.objectKey(), MediaSignature.HEAD_BYTES);
+    if (!MediaSignature.matches(media.contentType(), head)) {
+      throw new MediaException(ShortformErrorCode.MEDIA_MISMATCH,
+          "content does not look like " + media.contentType());
+    }
     mediaFileRepository.markCompleted(mediaId, LocalDateTime.now());
     return find(mediaId);
   }
 
+  /**
+   * 공개된 숏폼에 연결된 파일만 누구나 받는다. 아직 연결 전이거나 비공개 숏폼의 파일은 올린 사람과 MANAGER만 받는다.
+   * 볼 수 없으면 있다는 것도 알리지 않도록 404로 답한다.
+   */
   @Transactional(readOnly = true)
-  public String downloadUrl(Long mediaId) {
+  public String downloadUrl(ShortformActor actor, Long mediaId) {
     ShortformMediaFile media = find(mediaId);
-    if (!media.isCompleted()) {
+    if (!media.isCompleted() || !canDownload(actor, media)) {
       throw new MediaException(ShortformErrorCode.MEDIA_NOT_FOUND);
     }
     return mediaStorage.presignDownload(media.objectKey());
+  }
+
+  private boolean canDownload(ShortformActor actor, ShortformMediaFile media) {
+    if (actor.isManager() || (actor.userId() != null && media.isUploadedBy(actor.userId()))) {
+      return true;
+    }
+    return mediaFileRepository.isLinkedToPublishedShortform(media.id());
   }
 
   private ShortformMediaFile find(Long mediaId) {

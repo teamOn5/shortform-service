@@ -18,6 +18,9 @@ public interface MediaStorage {
   /** 실제로 올라간 파일의 크기와 형식. 파일이 없으면 empty. */
   Optional<StoredObject> findObject(String key);
 
+  /** 파일 앞부분을 최대 length 바이트 읽는다. 형식 확인용이다. 파일이 이보다 짧으면 있는 만큼만 준다. */
+  byte[] readHead(String key, int length);
+
   /** 업로드 URL 유효 시간. */
   Duration uploadExpiration();
 

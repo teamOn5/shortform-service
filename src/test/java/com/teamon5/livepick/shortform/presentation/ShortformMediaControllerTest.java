@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.msa.common.core.type.MediaType;
 import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.web.exception.GlobalExceptionHandler;
+import com.teamon5.livepick.shortform.application.ShortformActor;
 import com.teamon5.livepick.shortform.application.ShortformMediaService;
 import com.teamon5.livepick.shortform.application.ShortformMediaService.UploadTicket;
 import com.teamon5.livepick.shortform.application.ShortformReactionService;
@@ -107,7 +108,7 @@ class ShortformMediaControllerTest {
 
   @Test
   void downloadRedirectsToPresignedUrlWithoutCaching() throws Exception {
-    given(mediaService.downloadUrl(1L)).willReturn("https://bucket.s3/get?X-Amz-Signature=abc");
+    given(mediaService.downloadUrl(new ShortformActor(null, null), 1L)).willReturn("https://bucket.s3/get?X-Amz-Signature=abc");
 
     mockMvc.perform(get("/api/shortforms/media/1"))
         .andExpect(status().isFound())
@@ -116,8 +117,18 @@ class ShortformMediaControllerTest {
   }
 
   @Test
+  void downloadPassesLoggedInUploaderToService() throws Exception {
+    given(mediaService.downloadUrl(new ShortformActor(USER, "SELLER"), 1L))
+        .willReturn("https://bucket.s3/get?X-Amz-Signature=own");
+
+    mockMvc.perform(get("/api/shortforms/media/1").header("X-Account-Id", USER).header("X-User-Role", "SELLER"))
+        .andExpect(status().isFound())
+        .andExpect(header().string("Location", "https://bucket.s3/get?X-Amz-Signature=own"));
+  }
+
+  @Test
   void downloadOfMissingMediaIs404InApiResponse() throws Exception {
-    given(mediaService.downloadUrl(9L)).willThrow(new MediaException(ShortformErrorCode.MEDIA_NOT_FOUND));
+    given(mediaService.downloadUrl(new ShortformActor(null, null), 9L)).willThrow(new MediaException(ShortformErrorCode.MEDIA_NOT_FOUND));
 
     mockMvc.perform(get("/api/shortforms/media/9"))
         .andExpect(status().isNotFound())

@@ -40,6 +40,9 @@ class ShortformMediaServiceTest {
 
   private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-000000000007");
   private static final UUID OTHER_USER = UUID.fromString("00000000-0000-0000-0000-000000000008");
+  private static final ShortformActor UPLOADER = new ShortformActor(USER, "SELLER");
+  private static final ShortformActor ANONYMOUS = new ShortformActor(null, null);
+  private static final byte[] PNG_HEAD = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13};
 
   @Mock
   private ShortformMediaFileRepository repository;
@@ -100,6 +103,7 @@ class ShortformMediaServiceTest {
     when(repository.findById(1L)).thenReturn(Optional.of(pending), Optional.of(completed));
     when(storage.findObject("shortforms/images/a.png"))
         .thenReturn(Optional.of(new StoredObject(1024L, "image/png")));
+    when(storage.readHead("shortforms/images/a.png", MediaSignature.HEAD_BYTES)).thenReturn(PNG_HEAD);
 
     ShortformMediaFile result = service.complete(USER, 1L);
 
@@ -124,6 +128,19 @@ class ShortformMediaServiceTest {
   }
 
   @Test
+  void completeRejectsFileWhoseContentIsNotTheDeclaredType() {
+    when(repository.findById(1L)).thenReturn(Optional.of(media(1L, MediaFileStatus.PENDING, "k")));
+    when(storage.findObject("k")).thenReturn(Optional.of(new StoredObject(1024L, "image/png")));
+    when(storage.readHead("k", MediaSignature.HEAD_BYTES))
+        .thenReturn("MZ-not-a-png".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+
+    MediaException e = assertThrows(MediaException.class, () -> service.complete(USER, 1L));
+
+    assertEquals(ShortformErrorCode.MEDIA_MISMATCH, e.getErrorCode());
+    verify(repository, never()).markCompleted(anyLong(), any());
+  }
+
+  @Test
   void completeByAnotherUserIsForbidden() {
     when(repository.findById(1L)).thenReturn(Optional.of(media(1L, MediaFileStatus.PENDING, "k")));
 
@@ -139,11 +156,35 @@ class ShortformMediaServiceTest {
     when(repository.findById(3L)).thenReturn(Optional.empty());
     when(storage.presignDownload("k")).thenReturn("https://bucket.s3/presigned-get");
 
-    assertEquals("https://bucket.s3/presigned-get", service.downloadUrl(1L));
+    assertEquals("https://bucket.s3/presigned-get", service.downloadUrl(UPLOADER, 1L));
     assertEquals(ShortformErrorCode.MEDIA_NOT_FOUND,
-        assertThrows(MediaException.class, () -> service.downloadUrl(2L)).getErrorCode());
+        assertThrows(MediaException.class, () -> service.downloadUrl(UPLOADER, 2L)).getErrorCode());
     assertEquals(ShortformErrorCode.MEDIA_NOT_FOUND,
-        assertThrows(MediaException.class, () -> service.downloadUrl(3L)).getErrorCode());
+        assertThrows(MediaException.class, () -> service.downloadUrl(UPLOADER, 3L)).getErrorCode());
+  }
+
+  @Test
+  void mediaNotLinkedToPublishedShortformIsOnlyForUploaderAndManager() {
+    when(repository.findById(1L)).thenReturn(Optional.of(media(1L, MediaFileStatus.COMPLETED, "k")));
+    when(repository.isLinkedToPublishedShortform(1L)).thenReturn(false);
+    when(storage.presignDownload("k")).thenReturn("https://bucket.s3/presigned-get");
+
+    assertEquals(ShortformErrorCode.MEDIA_NOT_FOUND,
+        assertThrows(MediaException.class, () -> service.downloadUrl(ANONYMOUS, 1L)).getErrorCode());
+    assertEquals(ShortformErrorCode.MEDIA_NOT_FOUND, assertThrows(MediaException.class,
+        () -> service.downloadUrl(new ShortformActor(OTHER_USER, "SELLER"), 1L)).getErrorCode());
+    assertEquals("https://bucket.s3/presigned-get", service.downloadUrl(UPLOADER, 1L));
+    assertEquals("https://bucket.s3/presigned-get",
+        service.downloadUrl(new ShortformActor(OTHER_USER, "MANAGER"), 1L));
+  }
+
+  @Test
+  void mediaLinkedToPublishedShortformIsPublic() {
+    when(repository.findById(1L)).thenReturn(Optional.of(media(1L, MediaFileStatus.COMPLETED, "k")));
+    when(repository.isLinkedToPublishedShortform(1L)).thenReturn(true);
+    when(storage.presignDownload("k")).thenReturn("https://bucket.s3/presigned-get");
+
+    assertEquals("https://bucket.s3/presigned-get", service.downloadUrl(ANONYMOUS, 1L));
   }
 
   private static ShortformMediaFile media(Long id, MediaFileStatus status, String key) {

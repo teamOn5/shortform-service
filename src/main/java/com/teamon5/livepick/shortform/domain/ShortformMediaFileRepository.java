@@ -19,6 +19,9 @@ public interface ShortformMediaFileRepository {
 
   Optional<ShortformMediaFile> findById(Long mediaId);
 
+  /** 공개(published)됐고 삭제되지 않은 숏폼 하나 이상에 연결돼 있으면 true. */
+  boolean isLinkedToPublishedShortform(Long mediaId);
+
   /** pending 행만 completed로 바꾼다. 바뀐 행이 1이면 true. */
   boolean markCompleted(Long mediaId, LocalDateTime now);
 }

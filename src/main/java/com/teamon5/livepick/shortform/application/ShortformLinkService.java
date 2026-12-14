@@ -16,9 +16,11 @@ public class ShortformLinkService {
   private final ShortformRepository shortformRepository;
   private final ShortformLinkRepository linkRepository;
 
-  public ShortformLinks get(Long shortformId) {
+  /** 공개 전이거나 숨긴 숏폼의 연결 정보는 등록한 판매자와 MANAGER만 본다. 아니면 404. */
+  public ShortformLinks get(ShortformActor actor, Long shortformId) {
     shortformRepository.findById(shortformId)
         .filter(shortform -> shortform.getDeletedAt() == null)
+        .filter(actor::canView)
         .orElseThrow(() -> new ShortformNotFoundException(shortformId));
     return linkRepository.findByShortformId(shortformId);
   }

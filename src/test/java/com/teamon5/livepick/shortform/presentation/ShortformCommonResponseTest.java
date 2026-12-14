@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.web.exception.GlobalExceptionHandler;
+import com.teamon5.livepick.shortform.application.ShortformActor;
 import com.teamon5.livepick.shortform.application.ShortformCommentService;
 import com.teamon5.livepick.shortform.application.ShortformCommentService.CommentPage;
 import com.teamon5.livepick.shortform.application.ShortformLinkService;
@@ -61,7 +62,7 @@ class ShortformCommonResponseTest {
 
   @Test
   void linksAreWrappedInApiResponse() throws Exception {
-    given(linkService.get(1L)).willReturn(new ShortformLinks(
+    given(linkService.get(new ShortformActor(null, null), 1L)).willReturn(new ShortformLinks(
         List.of(new ShortformLinks.Media(10L, "video")),
         List.of(),
         List.of(new ShortformLinks.Sku(20L, 1)),
@@ -77,7 +78,7 @@ class ShortformCommonResponseTest {
 
   @Test
   void linksOfMissingShortformIs404() throws Exception {
-    given(linkService.get(99L)).willThrow(new ShortformNotFoundException(99L));
+    given(linkService.get(new ShortformActor(null, null), 99L)).willThrow(new ShortformNotFoundException(99L));
 
     mockMvc.perform(get("/api/shortforms/99/links"))
         .andExpect(status().isNotFound())
@@ -107,7 +108,7 @@ class ShortformCommonResponseTest {
 
   @Test
   void notFoundUsesShortformErrorCodeAndHidesDetail() throws Exception {
-    given(shortformService.get(99L)).willThrow(new ShortformNotFoundException(99L));
+    given(shortformService.get(new ShortformActor(null, null), 99L)).willThrow(new ShortformNotFoundException(99L));
 
     mockMvc.perform(get("/api/shortforms/99"))
         .andExpect(status().isNotFound())
